@@ -16,6 +16,7 @@ const SuperAdminPage = () => {
     const location = useLocation()
 
     const [sidebarOpen, setSidebarOpen] = useState(false)
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
 
     /*
      * =========================================================
@@ -105,11 +106,15 @@ const SuperAdminPage = () => {
                     bg-white
                     transition-transform
                     duration-200
-                    lg:translate-x-0
                     ${
                         sidebarOpen
                             ? 'translate-x-0'
                             : '-translate-x-full'
+                    }
+                    ${
+                        sidebarCollapsed
+                            ? 'lg:-translate-x-full'
+                            : 'lg:translate-x-0'
                     }
                 `}
             >
@@ -219,7 +224,7 @@ const SuperAdminPage = () => {
                 MAIN AREA
                 ================================================= */}
 
-            <div className="min-h-screen lg:pl-[250px]">
+            <div className={`min-h-screen ${sidebarCollapsed ? 'lg:pl-0' : 'lg:pl-[250px]'}`}>
 
                 {/* =================================================
                     TOP NAVBAR
@@ -238,6 +243,22 @@ const SuperAdminPage = () => {
                             }
                             className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 lg:hidden"
                             aria-label="Open sidebar"
+                        >
+                            <Menu size={18} />
+                        </button>
+
+                        {/* DESKTOP MENU (collapse / expand sidebar) */}
+                        <button
+                            type="button"
+                            onClick={() =>
+                                setSidebarCollapsed((prev) => !prev)
+                            }
+                            className="hidden h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 lg:flex"
+                            aria-label={
+                                sidebarCollapsed
+                                    ? 'Open sidebar'
+                                    : 'Close sidebar'
+                            }
                         >
                             <Menu size={18} />
                         </button>

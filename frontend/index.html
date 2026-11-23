@@ -1,18 +1,25 @@
 <!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CtrlBooks-Tally on mobile & web</title>
 
-<head>
-  <meta charset="UTF-8" />
-  <link rel="icon" type="image/png" href="/favicon.png" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CtrlBooks-Tally on mobile & web</title>
-</head>
 
-<body>
-  <div id="root"></div>
-  <script type="module" src="/src/main.jsx"></script>
-    <!-- <script src="./widget.scoped.js" data-api-url="http://210.56.147.234:8001/api/v1" defer></script>
-<script  -->
-<script src="https://aiassistant.ctrlbooks.com/widget.js" data-api-url="https://aiassistant.ctrlbooks.com/api/v1" defer></script>
-</body>
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-K3MR5VJS"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+    </script>
+  
+
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+
+    <script src="https://aiassistant.ctrlbooks.com/widget.js" data-api-url="https://aiassistant.ctrlbooks.com/api/v1" defer></script>
+  </body>
 </html>

@@ -337,6 +337,30 @@ function formatDateOnly(value) {
   })
 }
 
+function formatDateTime(value) {
+  if (
+    value === null ||
+    value === undefined ||
+    value === ''
+  ) {
+    return '-'
+  }
+
+  const date = new Date(value)
+
+  if (Number.isNaN(date.getTime())) {
+    return String(value)
+  }
+
+  return date.toLocaleString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
 /* =========================================================
    FORMAT CELL
    ========================================================= */
@@ -362,6 +386,13 @@ function formatCellValue(value, column = '') {
     return formatDateOnly(value)
   }
 
+  /*
+   * Last Synced At -> date + time
+   */
+  if (lastKey === 'lastsyncedat' || lastKey === 'lastsyncat') {
+    return formatDateTime(value)
+  }
+
   if (typeof value === 'boolean') {
     return value ? 'Yes' : 'No'
   }
@@ -374,6 +405,14 @@ function formatCellValue(value, column = '') {
    ========================================================= */
 
 function formatColumnName(column) {
+  const columnLabels = {
+    companyCount: 'No. of Companies',
+  }
+
+  if (columnLabels[column]) {
+    return columnLabels[column]
+  }
+
   return column
     .replaceAll('.', ' / ')
     .replace(/([a-z])([A-Z])/g, '$1 $2')
@@ -773,9 +812,14 @@ const SuperAdminUsersPage = () => {
 
   const flattenedUsers = useMemo(
     () =>
-      users.map((user) =>
-        flattenUser(user),
-      ),
+      users.map((user) => {
+        const flattened = flattenUser(user)
+
+        // Replace the "Is Super Admin" column with the company count.
+        delete flattened.isSuperAdmin
+
+        return flattened
+      }),
     [users],
   )
 
