@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import useAuthStore from "../store/authStore";
-import { Eye, FileDown } from "lucide-react";
+import { Eye, FileDown, Loader2 } from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa";
 import {
   extractPurchasePagination,
   extractPurchaseTotalAmount,
@@ -9,6 +10,7 @@ import {
 } from "../services/companiesApi";
 
 import { downloadVoucherPdf } from "../services/voucherPdfApi";
+import { fetchShareLink } from "../services/voucherPreviewApi";
 import VoucherPreviewModal from "../components/VoucherPreviewModal";
 import DateRangePicker from "../components/DateRangePicker";
 
@@ -198,6 +200,7 @@ function PurchasePage({ companyId }) {
   const [pageSize, setPageSize] = useState(20);
   const [downloadingId, setDownloadingId] = useState(null);
   const [previewId, setPreviewId] = useState(null);
+  const [sharingId, setSharingId] = useState(null);
 
   const handleDownload = async (purchase) => {
     const purchaseId = purchase?._id || purchase?.id;
@@ -210,6 +213,31 @@ function PurchasePage({ companyId }) {
       alert(err?.message || "Purchase PDF download failed");
     } finally {
       setDownloadingId(null);
+    }
+  };
+
+  const handleShareWhatsApp = async (voucherId, fileName = "invoice") => {
+    if (!voucherId) return;
+
+    setSharingId(voucherId);
+
+    try {
+      const url = await fetchShareLink(
+        accessToken,
+        companyId,
+        voucherId,
+        "ORIGINAL",
+      );
+
+      const message = `Hello,\n\nPlease find your invoice (${fileName} - ORIGINAL) here:\n${url}\n\nThank you,\nCtrlBooks`;
+      window.open(
+        `https://wa.me/?text=${encodeURIComponent(message)}`,
+        "_blank",
+      );
+    } catch (err) {
+      alert(err?.message || "Failed to share on WhatsApp");
+    } finally {
+      setSharingId(null);
     }
   };
 
@@ -621,6 +649,31 @@ function PurchasePage({ companyId }) {
                                 <span>PDF</span>
                               </>
                             )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleShareWhatsApp(purchaseId, voucherNumber)
+                            }
+                            disabled={sharingId === purchaseId || !purchaseId}
+                            className="ml-2 inline-flex h-8 min-w-[70px] shrink-0 items-center justify-center gap-1.5 rounded-md border border-green-200 bg-green-50 px-3 text-xs font-semibold text-green-700 transition hover:bg-green-100 disabled:cursor-wait disabled:opacity-60"
+                            title={
+                              sharingId === purchaseId
+                                ? "Sharing..."
+                                : "Share on WhatsApp"
+                            }
+                            aria-label={
+                              sharingId === purchaseId
+                                ? "Sharing..."
+                                : "Share on WhatsApp"
+                            }
+                          >
+                            {sharingId === purchaseId ? (
+                              <Loader2 size={14} className="animate-spin" />
+                            ) : (
+                              <FaWhatsapp size={14} />
+                            )}
+                            <span>Share</span>
                           </button>
                         </td>
 

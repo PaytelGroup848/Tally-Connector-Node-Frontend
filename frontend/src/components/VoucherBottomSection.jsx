@@ -19,6 +19,7 @@ export function VoucherBottomSection({
     onLedgerChange,
     showLedgerPanel,
     onToggleLedgerPanel,
+    consigneePartyProps,
   }) {
     const ledgerCalculations = additionalLedgers
       .filter((row) => row.ledgerName?.trim())
@@ -83,7 +84,7 @@ export function VoucherBottomSection({
             </div>
           </details>
 
-          <AdvancedVoucherSettings />
+          <AdvancedVoucherSettings consigneePartyProps={consigneePartyProps} />
         </div>
 
         <div className="rounded-md bg-white p-3">

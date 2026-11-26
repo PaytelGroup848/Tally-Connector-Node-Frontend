@@ -1,4 +1,8 @@
-import { ChevronLeft, ChevronRight, Eye, FileDown } from "lucide-react";
+import { useState } from "react";
+import { ChevronLeft, ChevronRight, Eye, FileDown, Loader2 } from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa";
+import useAuthStore from "../../store/authStore";
+import { fetchShareLink } from "../../services/voucherPreviewApi";
 import VoucherPreviewModal from "../VoucherPreviewModal";
 import VoucherDetailStack from "./VoucherDetailStack";
 import { SearchableDropdown } from "../SearchableDropdown";
@@ -42,6 +46,35 @@ function VouchersPageView({
 }) {
   const serialNumberOffset = (page - 1) * pageSize;
   const updatedGridColumns = `60px ${tableGridColumns}`;
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const [sharingId, setSharingId] = useState(null);
+
+  const handleShareWhatsApp = async (voucher) => {
+    const voucherId = voucher?._id || voucher?.id;
+    if (!voucherId) return;
+
+    setSharingId(voucherId);
+
+    try {
+      const url = await fetchShareLink(
+        accessToken,
+        companyId,
+        voucherId,
+        "ORIGINAL",
+      );
+
+      const message = `Hello,\n\nPlease find your invoice (voucher-${voucherId} - ORIGINAL) here:\n${url}\n\nThank you,\nCtrlBooks`;
+      window.open(
+        `https://wa.me/?text=${encodeURIComponent(message)}`,
+        "_blank",
+      );
+    } catch (err) {
+      alert(err?.message || "Failed to share on WhatsApp");
+    } finally {
+      setSharingId(null);
+    }
+  };
+
   return (
     <div className="min-h-[calc(100vh-60px)] overflow-x-auto bg-[#f8fafc] text-[#17355f]">
       {/* =====================================================
@@ -216,7 +249,7 @@ function VouchersPageView({
                   </div>
                 ))}
 
-                <div className="box-border flex h-full w-[140px] min-w-[140px] max-w-[140px] items-center justify-center overflow-hidden border-l border-[#dfe7f0] ">
+                <div className="box-border flex h-full w-[260px] min-w-[260px] max-w-[260px] items-center justify-center overflow-hidden border-l border-[#dfe7f0] ">
                   <span className="block whitespace-normal break-words">
                     Action
                   </span>
@@ -289,7 +322,7 @@ function VouchersPageView({
                         })}
 
                         {/*  ACTION CELL */}
-                        <div className="box-border w-[170px] min-w-[170px] max-w-[170px] border-l border-[#e5ebf2]">
+                        <div className="box-border w-[260px] min-w-[260px] max-w-[260px] border-l border-[#e5ebf2]">
                           <div className="flex items-center gap-2 px-3 py-3">
                             {/* View Button */}
                             <button
@@ -329,6 +362,31 @@ function VouchersPageView({
                                   <span>PDF</span>
                                 </>
                               )}
+                            </button>
+
+                            {/* Share on WhatsApp Button */}
+                            <button
+                              type="button"
+                              onClick={() => handleShareWhatsApp(voucher)}
+                              disabled={sharingId === voucher._id}
+                              className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md border border-green-200 bg-green-50 px-3 text-xs font-semibold text-green-700 transition hover:bg-green-100 disabled:cursor-wait disabled:opacity-60"
+                              title={
+                                sharingId === voucher._id
+                                  ? "Sharing..."
+                                  : "Share on WhatsApp"
+                              }
+                              aria-label={
+                                sharingId === voucher._id
+                                  ? "Sharing..."
+                                  : "Share on WhatsApp"
+                              }
+                            >
+                              {sharingId === voucher._id ? (
+                                <Loader2 size={14} className="animate-spin" />
+                              ) : (
+                                <FaWhatsapp size={14} />
+                              )}
+                              <span>Share</span>
                             </button>
                           </div>
                         </div>

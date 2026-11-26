@@ -18,7 +18,9 @@ import { lockBodyScroll } from "../utils/bodyScrollLock";
 import {
   fetchVoucherHtml,
   downloadVoucherPdfFile,
+  fetchShareLink,
 } from "../services/voucherPreviewApi";
+import { FaWhatsapp } from "react-icons/fa";
 
 const PAPER_WIDTH = 794;
 const MIN_ZOOM = 0.5;
@@ -53,6 +55,8 @@ export default function VoucherPreviewModal({
 }) {
   const accessToken = useAuthStore((state) => state.accessToken);
 
+
+
   const [html, setHtml] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -67,6 +71,8 @@ export default function VoucherPreviewModal({
   const [previewCopy, setPreviewCopy] = useState("ORIGINAL");
   const [selectedCopies, setSelectedCopies] = useState(["ORIGINAL"]);
 
+  const [sharingId, setSharingId] = useState(false);
+
   const areaRef = useRef(null);
   const iframeRef = useRef(null);
   const closeBtnRef = useRef(null);
@@ -77,7 +83,6 @@ export default function VoucherPreviewModal({
     );
   };
 
-  // 👇 Yahan handleDownloadAll ko fix kiya gaya hai
   const handleDownloadAll = async () => {
     if (selectedCopies.length === 0)
       return alert("Select at least one copy type");
@@ -104,6 +109,29 @@ export default function VoucherPreviewModal({
       setDownloading(false);
     }
   };
+
+ const handleShareWhatsApp = async (copyType) => {
+   setSharingId(true);
+   setDownloadError(""); 
+   try {
+     const url = await fetchShareLink(
+       accessToken,
+       companyId,
+       voucherId,
+       copyType,
+     );
+
+     const message = `Hello,\n\nPlease find your invoice (${fileName} - ${copyType}) here:\n${url}\n\nThank you,\nCtrlBooks`;
+     window.open(
+       `https://wa.me/?text=${encodeURIComponent(message)}`,
+       "_blank",
+     );
+   } catch (err) {
+     setDownloadError(err.message || "Failed to share on WhatsApp");
+   } finally {
+     setSharingId(false);
+   }
+ };
 
   useEffect(() => {
     if (!open || !companyId || !voucherId || !accessToken) return;
@@ -275,6 +303,20 @@ export default function VoucherPreviewModal({
             >
               <Printer size={16} />
             </IconButton>
+
+            <button
+              type="button"
+              onClick={() => handleShareWhatsApp("ORIGINAL")} 
+              disabled={!ready || sharingId}
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-3.5 text-sm font-semibold text-green-700 shadow-sm transition hover:bg-green-100 disabled:cursor-wait disabled:opacity-60"
+            >
+              {sharingId ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <FaWhatsapp size={16} />
+              )}
+              <span className="hidden sm:inline">Share</span>
+            </button>
 
             <button
               type="button"

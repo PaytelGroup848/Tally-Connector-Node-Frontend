@@ -52,14 +52,6 @@ function App() {
     };
   }, []);
 
-  /*
-   * This supports subscription information
-   * if your verify-token API already returns it.
-   *
-   * The ProfilePage independently fetches
-   * /organizations/me for the authoritative
-   * organization subscription data.
-   */
   const subscriptionStatus =
     user?.subscriptionStatus ||
     user?.status ||
@@ -117,12 +109,7 @@ function App() {
     }
   }, [isAuthenticated, isLoading, currentPath, hasActiveSubscription]);
 
-  /*
-   * Authentication loading
-   */
-  // if (currentPath === "/") {
-  //   return <div>{""}</div>;
-  // }
+
 
   if (isLoading) {
     return (
@@ -132,9 +119,6 @@ function App() {
     );
   }
 
-  /*
-   * Not authenticated
-   */
   if (!isAuthenticated) {
     if (currentPath === "/login" || currentPath === "/login/admin") {
       return <LoginPage />;
@@ -156,9 +140,7 @@ function App() {
     return <PlansPage />;
   }
 
-  /*
-   * Dashboard / Main
-   */
+
   return <MainPage />;
 }
 

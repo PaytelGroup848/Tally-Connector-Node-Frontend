@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+
+import { SearchableDropdown } from "./SearchableDropdown";
+import { findLedgerGstin, findPartyStateInfo } from "../utils/partyLookups";
 
 export const advancedVoucherTabs = [
     "Consignee Details / Ship To",
@@ -64,7 +67,7 @@ export function VoucherField({
     );
   }
 
-export function AdvancedVoucherContent({ activeTab }) {
+export function AdvancedVoucherContent({ activeTab, consigneeNameProps }) {
     const fields = {
       "Consignee Details / Ship To": [
         ["consigneeName", "Consignee Name", "Consignee Name", true],
@@ -90,30 +93,123 @@ export function AdvancedVoucherContent({ activeTab }) {
 
     return (
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {fields[activeTab].map(([name, label, placeholder, search]) => (
-          <VoucherField
-            key={name}
-            name={name}
-            formName={name === "orderDate" ? "advancedOrderDate" : name}
-            label={label}
-            placeholder={placeholder}
-            search={search}
-            className={
-              name.includes("Address") || name === "termsOfDelivery"
-                ? "md:col-span-2 xl:col-span-3"
-                : ""
-            }
-          />
-        ))}
+        {fields[activeTab].map(([name, label, placeholder, search]) => {
+          if (name === "consigneeName" && consigneeNameProps) {
+            return (
+              <label key={name} className="relative block min-w-0">
+                <span className="absolute -top-[7px] left-3 z-10 bg-white px-1.5 text-[11px] leading-none text-slate-600">
+                  {label}
+                </span>
+                <SearchableDropdown
+                  name="consigneeName"
+                  label="consignees"
+                  placeholder="Select Consignee"
+                  options={consigneeNameProps.options}
+                  {...consigneeNameProps.dropdownProps}
+                  loading={consigneeNameProps.loading}
+                  value={consigneeNameProps.value}
+                  resetToken={consigneeNameProps.resetToken}
+                  onSelect={consigneeNameProps.onSelect}
+                  onOptionSelect={consigneeNameProps.onOptionSelect}
+                  onClear={consigneeNameProps.onClear}
+                />
+              </label>
+            );
+          }
+
+          return (
+            <VoucherField
+              key={name}
+              name={name}
+              formName={name === "orderDate" ? "advancedOrderDate" : name}
+              label={label}
+              placeholder={placeholder}
+              search={search}
+              className={
+                name.includes("Address") || name === "termsOfDelivery"
+                  ? "md:col-span-2 xl:col-span-3"
+                  : ""
+              }
+            />
+          );
+        })}
       </div>
     );
   }
 
-export function AdvancedVoucherSettings() {
+export function AdvancedVoucherSettings({ consigneePartyProps = {} }) {
     const [activeTab, setActiveTab] = useState(advancedVoucherTabs[0]);
+    const [consigneeName, setConsigneeName] = useState("");
+    const containerRef = useRef(null);
+
+    const {
+      options = [],
+      dropdownProps = {},
+      loading = false,
+      resetToken = 0,
+      ledgers = [],
+      customers = [],
+      suppliers = [],
+    } = consigneePartyProps;
+
+    // The consignee fields stay uncontrolled (they submit through FormData),
+    // so once a consignee is picked we write the party details straight to the
+    // matching inputs.
+    const setConsigneeField = (fieldName, value) => {
+      const input = containerRef.current?.querySelector(
+        `[name="${fieldName}"]`,
+      );
+      if (input) input.value = value || "";
+    };
+
+    const applyConsigneeDetails = (party) => {
+      const partyRecords = [...customers, ...suppliers];
+      const info = findPartyStateInfo(ledgers, partyRecords, party);
+      const gstin = findLedgerGstin(ledgers, partyRecords, party);
+
+      setConsigneeField("consigneeCountry", info.country || "India");
+      setConsigneeField("consigneeState", info.state);
+      setConsigneeField("consigneePostalCode", info.postalCode);
+      setConsigneeField("consigneeGstinUin", gstin);
+      setConsigneeField("consigneeAddress", info.address);
+    };
+
+    const clearConsigneeDetails = () => {
+      [
+        "consigneeCountry",
+        "consigneeState",
+        "consigneePostalCode",
+        "consigneeGstinUin",
+        "consigneeAddress",
+      ].forEach((fieldName) => setConsigneeField(fieldName, ""));
+    };
+
+    const consigneeNameProps = {
+      options,
+      dropdownProps,
+      loading,
+      resetToken,
+      value: consigneeName,
+      onSelect: setConsigneeName,
+      onOptionSelect: (option) => {
+        const party =
+          typeof option === "string"
+            ? option
+            : option?.name ||
+              option?.partyName ||
+              option?.ledgerName ||
+              option?.displayName ||
+              "";
+        applyConsigneeDetails(party);
+      },
+      onClear: () => {
+        setConsigneeName("");
+        clearConsigneeDetails();
+      },
+    };
 
     return (
-      <details className="group rounded-md bg-white">
+      <details className="group rounded-md bg-white" ref={containerRef}>
         <summary className="flex cursor-pointer list-none items-center justify-between border-b border-slate-100 px-4 py-3 text-sm font-medium text-slate-800">
           Advanced Settings
           <span className="text-lg leading-none transition group-open:rotate-90">
@@ -139,7 +235,10 @@ export function AdvancedVoucherSettings() {
               className={activeTab === tab ? "" : "hidden"}
               aria-hidden={activeTab !== tab}
             >
-              <AdvancedVoucherContent activeTab={tab} />
+              <AdvancedVoucherContent
+                activeTab={tab}
+                consigneeNameProps={consigneeNameProps}
+              />
             </div>
           ))}
         </div>

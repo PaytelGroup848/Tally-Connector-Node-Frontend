@@ -280,7 +280,7 @@ function VouchersPage({ companyId }) {
   const tableGridColumns = useMemo(() => {
     const dataColumnCount = Math.max(responseColumns.length, 1);
 
-    return `repeat(${dataColumnCount}, 220px) 140px`;
+    return `repeat(${dataColumnCount}, 220px) 260px`;
   }, [responseColumns.length]);
 
   const recordStart = totalItems > 0 ? (page - 1) * pageSize + 1 : 0;
