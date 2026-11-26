@@ -1,3 +1,5 @@
+import { getItemRowTaxMode } from "./voucherHelpers";
+
 function withTimeout(promise, timeoutMs, message) {
   let timeoutId;
   const timeout = new Promise((_, reject) => {
@@ -301,6 +303,8 @@ export function createVoucherSubmitHandler(options) {
           }))
           : itemRows.map((row) => {
             const taxBreakdown = calculateRowTaxBreakdown(row);
+            const taxMode = getItemRowTaxMode(row);
+
             return {
               itemName: row.item || "",
               quantity: Number(row.quantity) || 0,
@@ -317,7 +321,8 @@ export function createVoucherSubmitHandler(options) {
               cgstAmount: taxBreakdown.cgstAmount,
               sgstAmount: taxBreakdown.sgstAmount,
               igstAmount: taxBreakdown.igstAmount,
-              taxInclusive: Boolean(row.taxInclusive),
+              taxInclusive: taxMode === "included",
+              taxMode,
             };
           });
 

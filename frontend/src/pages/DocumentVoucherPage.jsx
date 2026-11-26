@@ -11,9 +11,11 @@ import {
 
 import {
   createJournalRow,
+  extractPincode,
   formatJournalPaise,
   getGstinStateCode,
   getJournalTotalsInPaise,
+  normalizeGstStateCode,
   resolveItemGstRate,
   createStockJournalRow,
 } from "../utils/voucherHelpers";
@@ -32,6 +34,7 @@ import {
 } from "../utils/stockLookups";
 import {
   findLedgerGstin,
+  findPartyStateInfo,
   findVoucherNumberForParty,
   getVoucherValue,
 } from "../utils/partyLookups";
@@ -50,6 +53,7 @@ import { VoucherItemsTable } from "../components/VoucherItemsTable";
 import { usePartyBalance } from "../hooks/usePartyBalance";
 import { useVoucherPageState } from "../hooks/useVoucherPageState";
 import { useCompanyDataYear } from "../hooks/useCompanyDataYear";
+import { getGstStateCode } from "./parties/utils";
 
 export { AdvancedVoucherSettings, advancedVoucherFieldNames } from "../components/AdvancedVoucherSettings";
 export { GstLedgerPanel } from "../components/GstLedgerPanel";
@@ -194,12 +198,31 @@ export function DocumentVoucherPage({
   const companyGstinLoading = Boolean(
     requestCompanyId && accessToken && !currentCompanyGstinResult,
   );
-  const companyStateCode = getGstinStateCode(companyGstin);
-  const partyStateCode = getGstinStateCode(selectedGstin);
+
+  // Company place of supply: GSTIN state code first, then the company profile
+  // state code / state name, and finally the postal code from its address.
+  const companyStateCode =
+    getGstinStateCode(companyGstin) ||
+    normalizeGstStateCode(currentCompanyGstinResult?.stateCode) ||
+    getGstStateCode(currentCompanyGstinResult?.state);
+  const companyPostalCode = extractPincode(currentCompanyGstinResult?.address);
+
+  // Party place of supply: the party master GSTIN first, then its state code /
+  // state name, and finally its postal code (all auto-filled from the master).
+  const partyStateInfo = findPartyStateInfo(ledgers, customers, selectedParty);
+  const partyStateCode =
+    getGstinStateCode(selectedGstin) ||
+    normalizeGstStateCode(partyStateInfo.stateCode) ||
+    getGstStateCode(partyStateInfo.state);
+  const partyPostalCode = partyStateInfo.postalCode;
+
+  // CGST + SGST apply for intra-state supply, IGST for inter-state supply.
   const isSameState =
     companyStateCode && partyStateCode
       ? companyStateCode === partyStateCode
-      : null;
+      : companyPostalCode && partyPostalCode
+        ? companyPostalCode === partyPostalCode
+        : null;
   const itemGstRate = resolveItemGstRate(itemRows);
 
   const {
@@ -236,6 +259,22 @@ export function DocumentVoucherPage({
     visibleVoucherTypeCount,
     setVisibleVoucherTypeCount,
   });
+
+  // Props for the Consignee Name dropdown inside Advanced Settings. It mirrors
+  // the Party Name dropdown (search + infinite scroll) and feeds the auto-filled
+  // consignee fields from the selected party's master record.
+  const consigneePartyProps = {
+    options: partyOptions,
+    dropdownProps: {
+      ...getPaginationProps(partySources),
+      onInputChange: (query) => searchOptions(partySources, query),
+    },
+    loading: isOptionsLoading,
+    resetToken: clearToken,
+    ledgers,
+    customers,
+    suppliers,
+  };
 
   const {
     calculateRowAmount,
@@ -517,6 +556,7 @@ export function DocumentVoucherPage({
                 onLedgerChange={updateAdditionalLedger}
                 showLedgerPanel={showLedgerPanel}
                 onToggleLedgerPanel={() => setShowLedgerPanel((open) => !open)}
+                consigneePartyProps={consigneePartyProps}
               />
             </>
           )}

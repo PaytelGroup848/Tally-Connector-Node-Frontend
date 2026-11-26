@@ -63,3 +63,20 @@ export async function downloadVoucherPdfFile(
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
+
+export async function fetchShareLink(
+  accessToken,
+  companyId,
+  voucherId,
+  copyType = "ORIGINAL",
+) {
+  const res = await fetch(
+    `${API_BASE_URL}/companies/${companyId}/vouchers/${voucherId}/share-link?copyType=${copyType}`,
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    },
+  );
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || "Failed to generate share link");
+  return data.url;
+}

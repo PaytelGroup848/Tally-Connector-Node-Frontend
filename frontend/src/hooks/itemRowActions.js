@@ -68,6 +68,7 @@ const clearItemRow = (rowId) => {
                 description: "",
                 gstRate: "18",
                 taxInclusive: defaultTaxInclusive,
+                taxMode: defaultTaxInclusive ? "included" : "excluded",
               }
             : row,
         ),
@@ -90,6 +91,7 @@ const deleteItemRow = (rowId) => {
               description: "",
               gstRate: "18",
               taxInclusive: defaultTaxInclusive,
+              taxMode: defaultTaxInclusive ? "included" : "excluded",
             },
           ];
         }

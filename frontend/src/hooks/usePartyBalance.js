@@ -27,6 +27,9 @@ export function usePartyBalance({ companyId, accessToken, isSupplierVoucher }) {
         setCompanyGstinResult({
           companyId: requestCompanyId,
           gstin: findCompanyGstin(profile) || findCompanyGstin(response),
+          stateCode: profile?.stateCode || "",
+          state: profile?.state || "",
+          address: profile?.address || "",
           error: "",
         });
       })
@@ -35,6 +38,9 @@ export function usePartyBalance({ companyId, accessToken, isSupplierVoucher }) {
         setCompanyGstinResult({
           companyId: requestCompanyId,
           gstin: "",
+          stateCode: "",
+          state: "",
+          address: "",
           error:
             error instanceof Error
               ? error.message

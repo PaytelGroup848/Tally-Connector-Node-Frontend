@@ -205,7 +205,7 @@ export default function ReceiptFormFields({
         </label>
       </div>
 
-      <div className="mt-5 grid items-start gap-3 lg:grid-cols-[1.35fr_.9fr]">
+      {/* <div className="mt-5 grid items-start gap-3 lg:grid-cols-[1.35fr_.9fr]">
         <div className="space-y-2">
           <details open className="group rounded-md bg-white">
             <summary className="flex cursor-pointer list-none items-center justify-between border-b border-slate-100 px-4 py-3 text-sm font-medium text-slate-800">
@@ -229,7 +229,7 @@ export default function ReceiptFormFields({
 
           <AdvancedVoucherSettings />
         </div>
-      </div>
+      </div> */}
     </div>
   );
 }

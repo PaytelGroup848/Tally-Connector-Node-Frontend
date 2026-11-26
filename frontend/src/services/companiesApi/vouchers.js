@@ -102,15 +102,15 @@ export async function deleteCompanyCommand(
   if (!commandId) throw new Error('Command ID not found')
 
   const response = await fetch(
-    `${'https://connector.cloudata.in/api'}/companies/${encodeURIComponent(companyId)}/commands/${encodeURIComponent(commandId)}`,
+    `${"https://connector.cloudata.in/api"}/companies/${encodeURIComponent(companyId)}/commands/${encodeURIComponent(commandId)}`,
     {
-      method: 'DELETE',
+      method: "DELETE",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
         Authorization: `Bearer ${accessToken}`,
       },
     },
-  )
+  );
 
   const data = await response.json().catch(() => ({}))
 

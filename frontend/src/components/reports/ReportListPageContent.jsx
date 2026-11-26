@@ -62,6 +62,7 @@ import {
 
 import { FaWhatsapp } from "react-icons/fa";
 import { downloadVoucherPdf } from "../../services/voucherPdfApi";
+import { fetchShareLink } from "../../services/voucherPreviewApi";
 
 import VoucherPreviewModal from "../../components/VoucherPreviewModal";
 import { Eye } from "lucide-react";
@@ -1667,6 +1668,7 @@ function SalesReport({ companyId }) {
   const columnLabel = (column) =>
     column.replace(/[_-]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2");
   const [downloadingId, setDownloadingId] = useState(null);
+  const [sharingId, setSharingId] = useState(null);
 
   const handleDownload = async (voucher) => {
     try {
@@ -1676,6 +1678,31 @@ function SalesReport({ companyId }) {
       alert(err.message || "PDF download failed");
     } finally {
       setDownloadingId(null);
+    }
+  };
+
+  const handleShareWhatsApp = async (voucherId, fileName = "invoice") => {
+    if (!voucherId) return;
+
+    setSharingId(voucherId);
+
+    try {
+      const url = await fetchShareLink(
+        accessToken,
+        companyId,
+        voucherId,
+        "ORIGINAL",
+      );
+
+      const message = `Hello,\n\nPlease find your invoice (${fileName} - ORIGINAL) here:\n${url}\n\nThank you,\nCtrlBooks`;
+      window.open(
+        `https://wa.me/?text=${encodeURIComponent(message)}`,
+        "_blank",
+      );
+    } catch (err) {
+      alert(err?.message || "Failed to share on WhatsApp");
+    } finally {
+      setSharingId(null);
     }
   };
 
@@ -1917,6 +1944,27 @@ function SalesReport({ companyId }) {
                                 <span>PDF</span>
                               </>
                             )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleShareWhatsApp(
+                                row._id,
+                                `${row.voucherType || "INVOICE"}-${row.voucherNumber || ""}`,
+                              )
+                            }
+                            disabled={sharingId === row._id || !row._id}
+                            className="inline-flex ml-2 h-8 items-center justify-center gap-1.5 rounded-md border border-green-200 bg-green-50 px-3 text-xs font-semibold text-green-700 transition hover:bg-green-100 disabled:cursor-wait disabled:opacity-60"
+                            title="Share on WhatsApp"
+                            aria-label="Share on WhatsApp"
+                          >
+                            {sharingId === row._id ? (
+                              <Loader2 size={14} className="animate-spin" />
+                            ) : (
+                              <FaWhatsapp size={14} />
+                            )}
+                            <span>Share</span>
                           </button>
                         </td>
 
@@ -2883,6 +2931,7 @@ function CreditNoteReport({ companyId, reportType = "creditnote" }) {
   );
 
   const [downloadingId, setDownloadingId] = useState(null);
+  const [sharingId, setSharingId] = useState(null);
 
   const handleDownload = async (voucher) => {
     try {
@@ -2892,6 +2941,31 @@ function CreditNoteReport({ companyId, reportType = "creditnote" }) {
       alert(err.message || "PDF download failed");
     } finally {
       setDownloadingId(null);
+    }
+  };
+
+  const handleShareWhatsApp = async (voucherId, fileName = "invoice") => {
+    if (!voucherId) return;
+
+    setSharingId(voucherId);
+
+    try {
+      const url = await fetchShareLink(
+        accessToken,
+        companyId,
+        voucherId,
+        "ORIGINAL",
+      );
+
+      const message = `Hello,\n\nPlease find your invoice (${fileName} - ORIGINAL) here:\n${url}\n\nThank you,\nCtrlBooks`;
+      window.open(
+        `https://wa.me/?text=${encodeURIComponent(message)}`,
+        "_blank",
+      );
+    } catch (err) {
+      alert(err?.message || "Failed to share on WhatsApp");
+    } finally {
+      setSharingId(null);
     }
   };
   const narrationColumns = columns.filter(
@@ -3095,6 +3169,26 @@ function CreditNoteReport({ companyId, reportType = "creditnote" }) {
                                 <span>PDF</span>
                               </>
                             )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleShareWhatsApp(
+                                row._id,
+                                `${row.voucherType || "INVOICE"}-${row.voucherNumber || ""}`,
+                              )
+                            }
+                            disabled={sharingId === row._id || !row._id}
+                            className="inline-flex ml-2 h-8 items-center justify-center gap-1.5 rounded-md border border-green-200 bg-green-50 px-3 text-xs font-semibold text-green-700 transition hover:bg-green-100 disabled:cursor-wait disabled:opacity-60"
+                            title="Share on WhatsApp"
+                            aria-label="Share on WhatsApp"
+                          >
+                            {sharingId === row._id ? (
+                              <Loader2 size={14} className="animate-spin" />
+                            ) : (
+                              <FaWhatsapp size={14} />
+                            )}
+                            <span>Share</span>
                           </button>
                         </td>
                         <VoucherPreviewModal

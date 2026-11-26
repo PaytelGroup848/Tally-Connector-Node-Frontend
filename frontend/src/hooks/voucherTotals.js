@@ -1,6 +1,7 @@
 import {
   calculateAdditionalLedgerAmount,
   createEmptyLedgerRow,
+  getItemRowTaxMode,
   isTaxLedgerName,
 } from "../utils/voucherHelpers";
 
@@ -19,14 +20,17 @@ const getEnteredAmount = (row) => {
       return quantity * rate * (1 - discount / 100);
     };
 
-const calculateRowAmount = (row) => getEnteredAmount(row);
+const calculateRowTaxableAmount = (row) => getEnteredAmount(row);
+
+const calculateRowAmount = (row) => calculateRowTaxableAmount(row);
 
 const calculateRowTax = (row) => {
-      if (!row.taxInclusive) return 0;
+      // The Rate column always stores the GST-exclusive (base) rate, so GST is
+      // added on top unless the item is marked "GST Not Applicable".
+      if (getItemRowTaxMode(row) === "none") return 0;
 
       const gstRate = Math.max(0, Number(row.gstRate ?? 18) || 0);
-
-      return calculateRowAmount(row) * (gstRate / 100);
+      return getEnteredAmount(row) * (gstRate / 100);
     };
 
 const calculateRowTaxBreakdown = (row) => {

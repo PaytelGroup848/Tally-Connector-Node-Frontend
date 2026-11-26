@@ -28,7 +28,20 @@ export function createEmptyItemRow({ taxInclusive = false } = {}) {
       description: "",
       gstRate: "18", // ADD THIS
       taxInclusive,
+      taxMode: taxInclusive ? "included" : "excluded",
     };
+  }
+
+export function getItemRowTaxMode(row) {
+    if (
+      row?.taxMode === "included" ||
+      row?.taxMode === "excluded" ||
+      row?.taxMode === "none"
+    ) {
+      return row.taxMode;
+    }
+
+    return row?.taxInclusive ? "included" : "excluded";
   }
 
 export function createJournalRow(id = Date.now()) {
@@ -110,6 +123,19 @@ export function getGstinStateCode(value) {
     return match?.[1] || "";
   }
 
+export function normalizeGstStateCode(value) {
+    const digits = String(value || "").replace(/\D/g, "");
+    if (!digits) return "";
+
+    const code = digits.length <= 2 ? digits : digits.slice(0, 2);
+    return code.padStart(2, "0");
+  }
+
+export function extractPincode(value) {
+    const match = /(?:^|\D)(\d{6})(?:\D|$)/.exec(String(value || ""));
+    return match?.[1] || "";
+  }
+
 export function getPartyBalance(entry) {
     const balanceKeys = new Set(["closingbalance", "balance", "currentbalance"]);
     const pending = [entry];
@@ -160,6 +186,7 @@ export function resolveItemGstRate(itemRows = []) {
 
     for (const row of itemRows) {
       if (!String(row?.item || "").trim()) continue;
+      if (getItemRowTaxMode(row) === "none") continue;
 
       const rate = Number(row?.gstRate);
       if (!Number.isFinite(rate)) continue;

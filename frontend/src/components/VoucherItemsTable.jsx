@@ -1,4 +1,31 @@
+import { useState } from "react";
+
 import { SearchableDropdown } from "./SearchableDropdown";
+import { getItemRowTaxMode } from "../utils/voucherHelpers";
+
+const TAX_MODE_OPTIONS = [
+  {
+    value: "included",
+    label: "GST Included",
+    description: "Rate already includes GST; it is converted to the GST-exclusive rate.",
+  },
+  {
+    value: "excluded",
+    label: "GST Excluded",
+    description: "GST is added on top of the entered rate.",
+  },
+  {
+    value: "none",
+    label: "GST Not Applicable",
+    description: "No GST is applied to this item.",
+  },
+];
+
+const TAX_MODE_LABELS = {
+  included: "Incl.",
+  excluded: "Excl.",
+  none: "No GST",
+};
 
 export function VoucherItemsTable(props) {
   const {
@@ -23,8 +50,39 @@ export function VoucherItemsTable(props) {
     updateItemRow,
     updateItemRowValues,
   } = props;
+
+  const [taxModeRowId, setTaxModeRowId] = useState(null);
+
+  const taxModeRow =
+    taxModeRowId === null
+      ? null
+      : itemRows.find((row) => row.id === taxModeRowId) || null;
+  const activeTaxMode = taxModeRow ? getItemRowTaxMode(taxModeRow) : null;
+
+  const applyTaxMode = (mode) => {
+    if (taxModeRowId === null) return;
+
+    const row = itemRows.find((item) => item.id === taxModeRowId);
+    const changes = { taxMode: mode, taxInclusive: mode === "included" };
+
+    // Marking GST as included converts the entered (inclusive) rate into its
+    // GST-exclusive value, so the Rate column shows the base rate.
+    if (row && mode === "included" && getItemRowTaxMode(row) !== "included") {
+      const gstRate = Math.max(0, Number(row.gstRate ?? 18) || 0);
+      const rate = Number(row.rate) || 0;
+
+      if (rate > 0 && gstRate > 0) {
+        changes.rate = (rate / (1 + gstRate / 100)).toFixed(2);
+      }
+    }
+
+    updateItemRowValues(taxModeRowId, changes);
+    setTaxModeRowId(null);
+  };
+
   return (
-    <div className="relative z-10 mt-5 overflow-visible rounded-lg border border-slate-200 bg-white">
+    <>
+      <div className="relative z-10 mt-5 overflow-visible rounded-lg border border-slate-200 bg-white">
       <div className="overflow-x-auto lg:overflow-visible">
         <div className="min-w-[1280px] lg:min-w-0">
           {/* Table Header */}
@@ -301,20 +359,14 @@ export function VoucherItemsTable(props) {
 
                   {/* Tax Inclusive */}
                   <div className="flex items-center justify-center border-r border-slate-200 p-1.5">
-                    <input
-                      name={`taxInclusive-${row.id}`}
-                      type="checkbox"
-                      title="Checked: calculate GST included in rate; unchecked: no GST"
-                      checked={row.taxInclusive}
-                      onChange={(event) =>
-                        updateItemRow(
-                          row.id,
-                          "taxInclusive",
-                          event.target.checked,
-                        )
-                      }
-                      className="h-4 w-4 cursor-pointer accent-green-600"
-                    />
+                    <button
+                      type="button"
+                      onClick={() => setTaxModeRowId(row.id)}
+                      title="Set GST calculation for this item"
+                      className="h-8 w-full rounded-md border border-slate-300 bg-white px-1 text-[10px] font-semibold text-slate-600 transition hover:bg-slate-100"
+                    >
+                      {TAX_MODE_LABELS[getItemRowTaxMode(row)]}
+                    </button>
                   </div>
 
                   {/* Delete */}
@@ -351,6 +403,66 @@ export function VoucherItemsTable(props) {
           Add Item
         </button>
       </div>
-    </div>
+      </div>
+
+      {taxModeRowId !== null && (
+        <div
+          className="fixed inset-0 z-[150] flex items-center justify-center bg-slate-900/40 p-4"
+          onClick={() => setTaxModeRowId(null)}
+        >
+          <div
+            className="w-full max-w-sm rounded-lg bg-white p-4 shadow-[0_20px_50px_rgba(24,33,43,0.25)]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <p className="text-sm font-semibold text-slate-800">
+              GST Calculation
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              Choose how GST applies to the entered rate for this item.
+            </p>
+
+            <div className="mt-4 space-y-2">
+              {TAX_MODE_OPTIONS.map((option) => {
+                const isSelected = activeTaxMode === option.value;
+
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => applyTaxMode(option.value)}
+                    className={`flex w-full flex-col items-start rounded-md border px-3 py-2 text-left transition ${
+                      isSelected
+                        ? "border-emerald-300 bg-emerald-50 hover:bg-emerald-100"
+                        : "border-slate-300 bg-white hover:bg-slate-100"
+                    }`}
+                  >
+                    <span
+                      className={`text-sm font-semibold ${
+                        isSelected ? "text-emerald-700" : "text-slate-700"
+                      }`}
+                    >
+                      {option.label}
+                    </span>
+                    <span className="text-[11px] text-slate-600">
+                      {option.description}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-4 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setTaxModeRowId(null)}
+                className="rounded-md px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
