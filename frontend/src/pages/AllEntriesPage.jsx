@@ -83,30 +83,36 @@ export default function AllEntriesPage({ companyId }) {
     return () => clearTimeout(timer);
   }, [search]);
 
-  const { data, isLoading, isFetching, isError, error, refetch } = useAllEntries(
-    companyId,
-    { status: activeStatus, search: debouncedSearch, page, limit: PAGE_SIZE },
-  );
+  const { data, isLoading, isFetching, isError, error, refetch } =
+    useAllEntries(companyId, {
+      status: activeStatus,
+      search: debouncedSearch,
+      page,
+      limit: PAGE_SIZE,
+    });
 
   const entries = data?.items ?? [];
   const total = data?.total ?? 0;
   const totalPages = data?.totalPages || Math.ceil(total / PAGE_SIZE);
 
   return (
-    <div style={{ width: "100%", minHeight: "calc(100vh - 64px)", background: "#eef3f8" }}>
+    <div
+      style={{
+        width: "100%",
+        minHeight: "calc(100vh - 64px)",
+        background: "#eef3f8",
+      }}
+    >
       <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">
         {/* HEADER */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <List className="h-5 w-5" />
-            </span>
             <div>
               <h1 className="text-lg font-semibold text-slate-800">
                 All Entries
               </h1>
               <p className="text-xs text-slate-500">
-                Parties, Items aur Vouchers ka sync status ek jagah.
+                Parties, Items aur Vouchers sync records.
               </p>
             </div>
           </div>
