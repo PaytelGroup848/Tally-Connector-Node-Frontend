@@ -6,7 +6,7 @@ import {
   fetchCompanyBank,
   fetchCompanyLedgers,
 } from "../services/companiesApi";
-import { extractParties, fetchParties } from "../services/partiesApi";
+import { extractAllParties, fetchAllParties } from "../services/partiesApi";
 import {
   getJournalTotalsInPaise,
   getPartyBalance,
@@ -20,11 +20,22 @@ const PARTY_CACHE_TTL = 30 * 1000;
 const PARTY_CACHE_MAX_SIZE = 100;
 const partyRequestCache = new Map();
 
+const PARTY_SOURCE_LIMIT = 20;
+
+// Universal party lookup: customers aur suppliers ek hi API se aate hain.
+const fetchPartySources = ({
+  accessToken,
+  companyId,
+  page = 1,
+  limit = PARTY_SOURCE_LIMIT,
+  q = "",
+}) => fetchAllParties({ accessToken, companyId, page, limit, q });
+
 const fetchPartiesCached = ({
   accessToken,
   companyId,
   page = 1,
-  limit = 20,
+  limit = PARTY_SOURCE_LIMIT,
   q = "",
 }) => {
   const normalizedQuery = String(q ?? "").trim();
@@ -46,7 +57,7 @@ const fetchPartiesCached = ({
     return Promise.resolve(cachedEntry.data);
   }
 
-  const request = fetchParties({
+  const request = fetchPartySources({
     accessToken,
     companyId,
     page,
@@ -81,7 +92,7 @@ const fetchPartiesCached = ({
 
 
 const getPartyOptions = (response) =>
-  extractParties(response)
+  extractAllParties(response)
     .map((party) =>
       typeof party === "string"
         ? party
@@ -583,7 +594,7 @@ export function JournalVoucherContent({
           : extractBank(result.value);
       }
       return index === 0
-        ? extractParties(result.value)
+        ? extractAllParties(result.value)
         : extractLedgers(result.value);
     });
     const balance = getMatchingBalance(entries, normalizedName);

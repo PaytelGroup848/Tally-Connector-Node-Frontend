@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { extractCompanyProfile, extractLedgers, fetchCompanyLedgers, fetchCompanySettings } from "../services/companiesApi";
-import { extractCustomers, extractSuppliers, fetchCustomers, fetchSuppliers } from "../services/customersApi";
+import { extractAllParties, fetchAllParties } from "../services/partiesApi";
 import { DROPDOWN_PAGE_SIZE, findCompanyGstin, getPartyBalance, normalizePartyName } from "../utils/voucherHelpers";
 import { getDisplayValue } from "../utils/stockLookups";
 
-export function usePartyBalance({ companyId, accessToken, isSupplierVoucher }) {
+export function usePartyBalance({ companyId, accessToken }) {
   const requestCompanyId = companyId;
   const [companyGstinResult, setCompanyGstinResult] = useState(null);
   const [partyBalance, setPartyBalance] = useState("");
@@ -67,21 +67,13 @@ export function usePartyBalance({ companyId, accessToken, isSupplierVoucher }) {
       setPartyBalanceLoading(true);
 
       const [partyResult, ledgersResult] = await Promise.allSettled([
-        isSupplierVoucher
-          ? fetchSuppliers({
-            companyId: requestCompanyId,
-            accessToken,
-            page: 1,
-            limit: DROPDOWN_PAGE_SIZE,
-            q: partyName,
-          })
-          : fetchCustomers({
-            companyId: requestCompanyId,
-            accessToken,
-            page: 1,
-            limit: DROPDOWN_PAGE_SIZE,
-            q: partyName,
-          }),
+        fetchAllParties({
+          companyId: requestCompanyId,
+          accessToken,
+          page: 1,
+          limit: DROPDOWN_PAGE_SIZE,
+          q: partyName,
+        }),
         fetchCompanyLedgers(accessToken, requestCompanyId, {
           page: 1,
           limit: DROPDOWN_PAGE_SIZE,
@@ -93,9 +85,7 @@ export function usePartyBalance({ companyId, accessToken, isSupplierVoucher }) {
 
       const matchingEntries = [
         ...(partyResult.status === "fulfilled"
-          ? isSupplierVoucher
-            ? extractSuppliers(partyResult.value)
-            : extractCustomers(partyResult.value)
+          ? extractAllParties(partyResult.value)
           : []),
         ...(ledgersResult.status === "fulfilled"
           ? extractLedgers(ledgersResult.value)

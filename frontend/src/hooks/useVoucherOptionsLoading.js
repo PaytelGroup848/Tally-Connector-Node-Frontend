@@ -3,13 +3,12 @@ import {
   extractBatches, extractGodowns, extractLedgerTypes, extractLedgers, extractStockItems, extractVoucherNumbers, extractVouchers, extractVoucherTypes,
   fetchCompanyBatches, fetchCompanyCommands, fetchCompanyGodowns, fetchCompanyLedgerTypes, fetchCompanyLedgers, fetchCompanyStock, fetchCompanyVoucherNumbers, fetchCompanyVouchers, fetchCompanyVoucherTypes,
 } from "../services/companiesApi";
-import { extractCustomers, extractSuppliers, fetchCustomers, fetchSuppliers } from "../services/customersApi";
+import { extractAllParties, fetchAllParties } from "../services/partiesApi";
 import { createEmptyItemRow, createJournalRow, createStockJournalRow, DROPDOWN_PAGE_SIZE } from "../utils/voucherHelpers";
 
-export function useVoucherOptionsLoading({ state, requestCompanyId, accessToken, title, isSupplierVoucher, isSalesInvoice, isSalesOrder, updateOptionPage }) {
+export function useVoucherOptionsLoading({ state, requestCompanyId, accessToken, title, isSalesInvoice, isSalesOrder, updateOptionPage }) {
   const {
-    setCustomers,
-    setSuppliers,
+    setParties,
     setStockItems,
     setVouchers,
     setVoucherNumbers,
@@ -44,8 +43,7 @@ useEffect(() => {
       if (!requestCompanyId || !accessToken) {
         optionPagesRef.current = {};
         setOptionPages({});
-        setCustomers([]);
-        setSuppliers([]);
+        setParties([]);
         setStockItems([]);
         setVouchers([]);
         setVoucherNumbers([]);
@@ -86,8 +84,7 @@ useEffect(() => {
 
       optionPagesRef.current = {};
       setOptionPages({});
-      setCustomers([]);
-      setSuppliers([]);
+      setParties([]);
       setStockItems([]);
       setVouchers([]);
       setVoucherNumbers([]);
@@ -101,23 +98,13 @@ useEffect(() => {
       setVoucherTypesError("");
 
       const requests = [
-        isSupplierVoucher
-          ? Promise.resolve(null)
-          : fetchCustomers({
-              companyId: requestCompanyId,
-              accessToken,
-              page: 1,
-              limit: DROPDOWN_PAGE_SIZE,
-            }),
-
-        isSupplierVoucher
-          ? fetchSuppliers({
-              companyId: requestCompanyId,
-              accessToken,
-              page: 1,
-              limit: DROPDOWN_PAGE_SIZE,
-            })
-          : Promise.resolve(null),
+        fetchAllParties({
+          companyId: requestCompanyId,
+          accessToken,
+          page: 1,
+          limit: DROPDOWN_PAGE_SIZE,
+          q: "",
+        }),
 
         fetchCompanyStock(accessToken, requestCompanyId, {
           page: 1,
@@ -154,7 +141,7 @@ useEffect(() => {
       requests.push(
         fetchCompanyLedgers(accessToken, requestCompanyId, {
           page: 1,
-          limit: 100,
+          limit: DROPDOWN_PAGE_SIZE,
         }),
       );
 
@@ -209,8 +196,7 @@ useEffect(() => {
       Promise.allSettled(requests)
         .then(
           ([
-            customersResult,
-            suppliersResult,
+            partiesResult,
             stockResult,
             vouchersResult,
             voucherNumbersResult,
@@ -222,47 +208,25 @@ useEffect(() => {
           ]) => {
             if (!mounted) return;
 
-            if (customersResult.status === "fulfilled") {
-              const customerPage = extractCustomers(customersResult.value);
-              setCustomers(customerPage);
-              updateOptionPage("customers", {
+            if (partiesResult.status === "fulfilled") {
+              const partyPage = extractAllParties(partiesResult.value);
+              setParties(partyPage);
+              updateOptionPage("parties", {
                 nextPage: 2,
-                hasMore: customerPage.length >= DROPDOWN_PAGE_SIZE,
+                hasMore: partyPage.length >= DROPDOWN_PAGE_SIZE,
                 loading: false,
                 error: "",
                 loadError: "",
               });
             } else {
-              setCustomers([]);
-              updateOptionPage("customers", {
+              setParties([]);
+              updateOptionPage("parties", {
                 nextPage: 2,
                 hasMore: false,
                 loading: false,
                 error: "",
                 loadError:
-                  customersResult.reason?.message || "Unable to load customers.",
-              });
-            }
-
-            if (suppliersResult.status === "fulfilled") {
-              const supplierPage = extractSuppliers(suppliersResult.value);
-              setSuppliers(supplierPage);
-              updateOptionPage("suppliers", {
-                nextPage: 2,
-                hasMore: supplierPage.length >= DROPDOWN_PAGE_SIZE,
-                loading: false,
-                error: "",
-                loadError: "",
-              });
-            } else {
-              setSuppliers([]);
-              updateOptionPage("suppliers", {
-                nextPage: 2,
-                hasMore: false,
-                loading: false,
-                error: "",
-                loadError:
-                  suppliersResult.reason?.message || "Unable to load suppliers.",
+                  partiesResult.reason?.message || "Unable to load parties.",
               });
             }
 
@@ -449,14 +413,12 @@ useEffect(() => {
       accessToken,
       isSalesInvoice,
       isSalesOrder,
-      isSupplierVoucher,
       optionPagesRef,
       partyBalanceEditedRef,
       partyBalanceRequestRef,
       requestCompanyId,
       setAdditionalLedgers,
       setBatches,
-      setCustomers,
       setDestinationRows,
       setGodowns,
       setIsOptionsLoading,
@@ -465,6 +427,7 @@ useEffect(() => {
       setLedgerTypes,
       setLedgers,
       setOptionPages,
+      setParties,
       setPartyBalance,
       setPartyBalanceError,
       setPartyBalanceLoading,
@@ -476,7 +439,6 @@ useEffect(() => {
       setSourceRows,
       setStockError,
       setStockItems,
-      setSuppliers,
       setVoucherNumbers,
       setVoucherTypes,
       setVoucherTypesError,

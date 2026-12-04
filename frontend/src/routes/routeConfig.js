@@ -97,6 +97,8 @@ export function getRouteFlags(path = '') {
     showCreatePartyPage: normalizedPath === '/parties/create',
     showMobileVersionPage: normalizedPath === '/mobile-version',
     showCompanyDetailsPage: normalizedPath.startsWith('/company-details/'),
+    showSyncErrorsPage: normalizedPath === '/dashboard/sync-errors',
+    showAllEntriesPage: normalizedPath === '/all-entries',
     
   }
 }

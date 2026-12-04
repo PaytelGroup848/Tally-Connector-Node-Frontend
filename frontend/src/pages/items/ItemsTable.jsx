@@ -1,4 +1,6 @@
 import { Pencil } from "lucide-react";
+import SyncStatusBadge from "../../components/sync/SyncStatusBadge";
+import { goToAllEntries } from "../../utils/syncNavigation";
 import {
   formatItemValue,
   formatStockCommandValue,
@@ -130,6 +132,27 @@ export default function ItemsTable({
                             {formatStockCommandValue(value)}
                           </span>
                         )}
+                      </td>
+                    );
+                  }
+
+                  if (column.key === "itemName") {
+                    return (
+                      <td key={column.key} className="px-4 py-3">
+                        <div className="flex flex-col gap-1">
+                          <span>
+                            {formatItemValue(
+                              getItemValue(item, column.key),
+                              column.key,
+                            )}
+                          </span>
+                          {/* {item?.syncStatus ? (
+                            <SyncStatusBadge
+                              status={item.syncStatus}
+                              onClick={() => goToAllEntries(item.syncStatus)}
+                            />
+                          ) : null} */}
+                        </div>
                       </td>
                     );
                   }

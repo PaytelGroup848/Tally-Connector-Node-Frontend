@@ -68,8 +68,7 @@ export function DocumentVoucherPage({
     isSubmitting, setIsSubmitting,
     submitError, setSubmitError,
     showSuccessAnimation, setShowSuccessAnimation,
-    customers, setCustomers,
-    suppliers, setSuppliers,
+    parties, setParties,
     stockItems, setStockItems,
     vouchers, setVouchers,
     voucherNumbers, setVoucherNumbers,
@@ -115,8 +114,6 @@ export function DocumentVoucherPage({
     title === "Receipt Note" || title === "Delivery Note";
   const defaultTaxInclusive =
     title === "Receipt Note" || title === "Delivery Note";
-  const isSupplierVoucher =
-    title === "Purchase" || title === "Purchase Order" || isDebitNote;
 
   const {
     companyGstinResult,
@@ -130,14 +127,13 @@ export function DocumentVoucherPage({
     partyBalanceRequestRef,
     fetchSelectedPartyBalance,
     resetSelectedPartyBalance,
-  } = usePartyBalance({ companyId, accessToken, isSupplierVoucher });
+  } = usePartyBalance({ companyId, accessToken });
   const isNoteVoucher = isCreditNote || isDebitNote;
   const isStockJournal = title === "Stock Journal";
   const enableVoucherDropdownPagination = true;
   const defaultVoucherType = title === "Quotation" ? "Quotation" : title;
   const optionState = {
-    setCustomers,
-    setSuppliers,
+    setParties,
     setStockItems,
     setVouchers,
     setVoucherNumbers,
@@ -174,7 +170,7 @@ export function DocumentVoucherPage({
     state: optionState, requestCompanyId: companyId, accessToken, enableVoucherDropdownPagination,
   });
   useVoucherOptionsLoading({
-    state: optionState, requestCompanyId: companyId, accessToken, title, isSupplierVoucher,
+    state: optionState, requestCompanyId: companyId, accessToken, title,
     isSalesInvoice, isSalesOrder, updateOptionPage,
   });
 
@@ -209,7 +205,7 @@ export function DocumentVoucherPage({
 
   // Party place of supply: the party master GSTIN first, then its state code /
   // state name, and finally its postal code (all auto-filled from the master).
-  const partyStateInfo = findPartyStateInfo(ledgers, customers, selectedParty);
+  const partyStateInfo = findPartyStateInfo(ledgers, parties, selectedParty);
   const partyStateCode =
     getGstinStateCode(selectedGstin) ||
     normalizeGstStateCode(partyStateInfo.stateCode) ||
@@ -238,8 +234,7 @@ export function DocumentVoucherPage({
     partySources,
     partyOptions,
   } = buildVoucherOptions({
-    customers,
-    suppliers,
+    parties,
     stockItems,
     batches,
     vouchers,
@@ -255,7 +250,6 @@ export function DocumentVoucherPage({
     getVoucherValue,
     isSalesInvoice,
     isSalesOrder,
-    isSupplierVoucher,
     visibleVoucherTypeCount,
     setVisibleVoucherTypeCount,
   });
@@ -272,8 +266,7 @@ export function DocumentVoucherPage({
     loading: isOptionsLoading,
     resetToken: clearToken,
     ledgers,
-    customers,
-    suppliers,
+    parties,
   };
 
   const {
@@ -373,7 +366,7 @@ export function DocumentVoucherPage({
       companyDataEndDate: companyDataYear.endDate,
       companyDataYearLoading: companyDataYear.loading,
       companyDataYearError: companyDataYear.error,
-      customers,
+      parties,
       defaultDate,
       defaultVoucherType,
       fetchSelectedPartyBalance,
@@ -387,7 +380,6 @@ export function DocumentVoucherPage({
       isSalesInvoice,
       isSalesOrder,
       isStockJournal,
-      isSupplierVoucher,
       ledgerTypeOptions,
       ledgers,
       loadMoreVoucherTypeOptions,
@@ -438,7 +430,7 @@ export function DocumentVoucherPage({
         ? submitError
         : submitError.message ||
           "Unable to create voucher."
-      : "Voucher created successfully, click view status"
+      : "Voucher saved in CtrlBooks. It will sync to Tally when online."
   }
   isError={Boolean(submitError)}
   onClose={() => {

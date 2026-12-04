@@ -1,8 +1,16 @@
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Eye, FileDown, Loader2 } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  FileDown,
+  Loader2,
+} from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import useAuthStore from "../../store/authStore";
 import { fetchShareLink } from "../../services/voucherPreviewApi";
+import SyncStatusBadge from "../sync/SyncStatusBadge";
+import { goToAllEntries } from "../../utils/syncNavigation";
 import VoucherPreviewModal from "../VoucherPreviewModal";
 import VoucherDetailStack from "./VoucherDetailStack";
 import { SearchableDropdown } from "../SearchableDropdown";
@@ -323,7 +331,16 @@ function VouchersPageView({
 
                         {/*  ACTION CELL */}
                         <div className="box-border w-[260px] min-w-[260px] max-w-[260px] border-l border-[#e5ebf2]">
-                          <div className="flex items-center gap-2 px-3 py-3">
+                          <div className="flex flex-wrap items-center gap-2 px-3 py-3">
+                            {/* {voucher?.syncStatus ? (
+                              <SyncStatusBadge
+                                status={voucher.syncStatus}
+                                onClick={() =>
+                                  goToAllEntries(voucher.syncStatus)
+                                }
+                              />
+                            ) : null} */}
+
                             {/* View Button */}
                             <button
                               type="button"

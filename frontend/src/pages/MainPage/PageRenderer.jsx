@@ -31,6 +31,8 @@ import { DocumentVoucherPage } from "../DocumentVoucherPage";
 import ManageReminderPage from "../ManageReminderPage";
 import DataBackupPage from "../DataBackupPage";
 import VouchersPage from "../VouchersPage";
+import SyncErrorsPage from "../SyncErrorsPage";
+import AllEntriesPage from "../AllEntriesPage";
 
 
 export default function PageRenderer({
@@ -81,6 +83,14 @@ export default function PageRenderer({
       navigateTo,
     });
     if (dashboardRoute) return dashboardRoute;
+
+    if (flags.showSyncErrorsPage) {
+      return <SyncErrorsPage companyId={getCompanyId(selectedCompany)} />;
+    }
+
+    if (flags.showAllEntriesPage) {
+      return <AllEntriesPage companyId={getCompanyId(selectedCompany)} />;
+    }
 
     if (flags.showAddNewPage) {
       return (

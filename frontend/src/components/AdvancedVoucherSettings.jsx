@@ -148,8 +148,7 @@ export function AdvancedVoucherSettings({ consigneePartyProps = {} }) {
       loading = false,
       resetToken = 0,
       ledgers = [],
-      customers = [],
-      suppliers = [],
+      parties = [],
     } = consigneePartyProps;
 
     // The consignee fields stay uncontrolled (they submit through FormData),
@@ -163,7 +162,7 @@ export function AdvancedVoucherSettings({ consigneePartyProps = {} }) {
     };
 
     const applyConsigneeDetails = (party) => {
-      const partyRecords = [...customers, ...suppliers];
+      const partyRecords = parties;
       const info = findPartyStateInfo(ledgers, partyRecords, party);
       const gstin = findLedgerGstin(ledgers, partyRecords, party);
 

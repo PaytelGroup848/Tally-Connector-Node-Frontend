@@ -8,9 +8,7 @@ const [submitError, setSubmitError] = useState(null);
 
 const [showSuccessAnimation, setShowSuccessAnimation] = useState(false);
 
-const [customers, setCustomers] = useState([]);
-
-const [suppliers, setSuppliers] = useState([]);
+const [parties, setParties] = useState([]);
 
 const [stockItems, setStockItems] = useState([]);
 
@@ -81,5 +79,5 @@ const [stockError, setStockError] = useState("");
 const successTimerRef = useRef(null);
 const submitRequestRef = useRef(false);
 
-  return { isSubmitting, setIsSubmitting, submitError, setSubmitError, showSuccessAnimation, setShowSuccessAnimation, customers, setCustomers, suppliers, setSuppliers, stockItems, setStockItems, vouchers, setVouchers, voucherNumbers, setVoucherNumbers, ledgers, setLedgers, ledgerTypes, setLedgerTypes, godowns, setGodowns, batches, setBatches, voucherTypes, setVoucherTypes, voucherTypesError, setVoucherTypesError, visibleVoucherTypeCount, setVisibleVoucherTypeCount, selectedParty, setSelectedParty, dropdownSearchOptions, setDropdownSearchOptions, dropdownSearchQueries, setDropdownSearchQueries, selectedVoucherNumber, setSelectedVoucherNumber, selectedVoucherType, setSelectedVoucherType, selectedGstin, setSelectedGstin, itemRows, setItemRows, additionalLedgers, setAdditionalLedgers, showLedgerPanel, setShowLedgerPanel, journalRows, setJournalRows, sourceRows, setSourceRows, destinationRows, setDestinationRows, clearToken, setClearToken, isOptionsLoading, setIsOptionsLoading, optionPages, setOptionPages, optionPagesRef, stockError, setStockError, successTimerRef, submitRequestRef };
+  return { isSubmitting, setIsSubmitting, submitError, setSubmitError, showSuccessAnimation, setShowSuccessAnimation, parties, setParties, stockItems, setStockItems, vouchers, setVouchers, voucherNumbers, setVoucherNumbers, ledgers, setLedgers, ledgerTypes, setLedgerTypes, godowns, setGodowns, batches, setBatches, voucherTypes, setVoucherTypes, voucherTypesError, setVoucherTypesError, visibleVoucherTypeCount, setVisibleVoucherTypeCount, selectedParty, setSelectedParty, dropdownSearchOptions, setDropdownSearchOptions, dropdownSearchQueries, setDropdownSearchQueries, selectedVoucherNumber, setSelectedVoucherNumber, selectedVoucherType, setSelectedVoucherType, selectedGstin, setSelectedGstin, itemRows, setItemRows, additionalLedgers, setAdditionalLedgers, showLedgerPanel, setShowLedgerPanel, journalRows, setJournalRows, sourceRows, setSourceRows, destinationRows, setDestinationRows, clearToken, setClearToken, isOptionsLoading, setIsOptionsLoading, optionPages, setOptionPages, optionPagesRef, stockError, setStockError, successTimerRef, submitRequestRef };
 }

@@ -3,7 +3,7 @@ import { SearchableDropdown } from "./SearchableDropdown";
 const VOUCHER_FIELD_SEARCH_DEBOUNCE_MS = 300;
 
 export function VoucherDetailsFields(props) {
-  const { clearToken, companyDataEndDate, companyDataStartDate, companyDataYearError, companyDataYearLoading, customers, defaultDate, defaultVoucherType, fetchSelectedPartyBalance, findLedgerGstin, findVoucherNumberForParty, getPaginationProps, hasMoreVoucherTypeOptions, isJournalStyleVoucher, isNoteVoucher, isOptionsLoading, isSalesInvoice, isSalesOrder, isStockJournal, isSupplierVoucher, ledgerTypeOptions, ledgers, loadMoreVoucherTypeOptions, partyBalance, partyBalanceEditedRef, partyBalanceError, partyBalanceLoading, partyOptions, partySources, resetSelectedPartyBalance, searchOptions, selectedGstin, selectedParty, selectedVoucherNumber, setPartyBalance, setSelectedGstin, setSelectedParty, setSelectedVoucherNumber, title, visibleVoucherTypeOptions, voucherNumberOptions, voucherTypesError, vouchers } = props;
+  const { clearToken, companyDataEndDate, companyDataStartDate, companyDataYearError, companyDataYearLoading, parties, defaultDate, defaultVoucherType, fetchSelectedPartyBalance, findLedgerGstin, findVoucherNumberForParty, getPaginationProps, hasMoreVoucherTypeOptions, isJournalStyleVoucher, isNoteVoucher, isOptionsLoading, isSalesInvoice, isSalesOrder, isStockJournal, ledgerTypeOptions, ledgers, loadMoreVoucherTypeOptions, partyBalance, partyBalanceEditedRef, partyBalanceError, partyBalanceLoading, partyOptions, partySources, resetSelectedPartyBalance, searchOptions, selectedGstin, selectedParty, selectedVoucherNumber, setPartyBalance, setSelectedGstin, setSelectedParty, setSelectedVoucherNumber, title, visibleVoucherTypeOptions, voucherNumberOptions, voucherTypesError, vouchers } = props;
   return (
 <div
                   className={`grid items-start gap-3 sm:grid-cols-2 ${
@@ -34,7 +34,7 @@ export function VoucherDetailsFields(props) {
                     <div className="relative">
                       <SearchableDropdown
                         name="partyName"
-                        label={isSupplierVoucher ? "suppliers" : "parties"}
+                        label="parties"
                         options={partyOptions}
                         {...getPaginationProps(partySources)}
                         onInputChange={(query) =>
@@ -52,7 +52,7 @@ export function VoucherDetailsFields(props) {
                           setSelectedVoucherNumber(
                             findVoucherNumberForParty(vouchers, party),
                           );
-                          setSelectedGstin(findLedgerGstin(ledgers, customers, party));
+                          setSelectedGstin(findLedgerGstin(ledgers, parties, party));
                         }}
                         onOptionSelect={(party) =>
                           fetchSelectedPartyBalance(party)

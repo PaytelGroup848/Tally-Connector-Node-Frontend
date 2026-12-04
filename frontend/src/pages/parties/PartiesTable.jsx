@@ -1,3 +1,5 @@
+import SyncStatusBadge from "../../components/sync/SyncStatusBadge";
+import { goToAllEntries } from "../../utils/syncNavigation";
 import { formatAmount, formatDate } from "./utils";
 
 const columns = [
@@ -32,7 +34,14 @@ function PartyRow({ party, serialNumber }) {
               fontSize: "9px",
               color: "#94a3b8",
             }}
-          />
+          >
+            {party?.syncStatus ? (
+              <SyncStatusBadge
+                status={party.syncStatus}
+                onClick={() => goToAllEntries(party.syncStatus)}
+              />
+            ) : null}
+          </div>
         </div>
       </td>
       <td className="party-td">{party?.gstin || "-"}</td>

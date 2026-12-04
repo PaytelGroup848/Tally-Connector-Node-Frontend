@@ -22,6 +22,8 @@ const emptyEditForm = {
   hsnCode: '',
   godown: '',
   batch: '',
+  gstRate: '',
+  typeOfSupply: '',
 }
 
 function navigate(path) {
@@ -104,20 +106,50 @@ function ItemsPage({ companyId, myStockItems = false }) {
             ]
 
   const handleEdit = (item) => {
+    const raw = item?.raw && typeof item.raw === 'object' ? item.raw : {}
+
     setEditForm({
       tallyExternalId:
         item?.tallyExternalId ||
         item?.itemTallyExternalId ||
         item?.externalId ||
+        raw?.tallyExternalId ||
         '',
-      itemName: item?.itemName || item?.name || item?.stockName || '',
-      quantity: item?.quantity ?? item?.qty ?? item?.closingStock ?? '',
-      rate: item?.rate ?? item?.avgPurRate ?? item?.purchaseRate ?? '',
-      value: item?.value ?? item?.amount ?? item?.stockValue ?? '',
-      unit: item?.unit || '',
-      hsnCode: item?.hsnCode || item?.hsn || item?.productHsn || '',
-      godown: item?.godown || item?.warehouse || item?.location || '',
-      batch: item?.batch || '',
+      itemName:
+        item?.itemName || item?.name || item?.stockName || raw?.itemName || '',
+      quantity:
+        item?.quantity ??
+        item?.qty ??
+        item?.closingStock ??
+        raw?.quantity ??
+        raw?.qty ??
+        '',
+      rate:
+        item?.rate ?? item?.avgPurRate ?? item?.purchaseRate ?? raw?.rate ?? '',
+      value:
+        item?.value ??
+        item?.amount ??
+        item?.stockValue ??
+        raw?.value ??
+        raw?.amount ??
+        '',
+      unit: item?.unit || raw?.unit || raw?.units || '',
+      hsnCode:
+        item?.hsnCode ||
+        item?.hsn ||
+        item?.productHsn ||
+        raw?.hsnCode ||
+        raw?.hsn ||
+        '',
+      godown:
+        item?.godown ||
+        item?.warehouse ||
+        item?.location ||
+        raw?.godown ||
+        '',
+      batch: item?.batch || raw?.batch || '',
+      gstRate: String(item?.gstRate ?? raw?.gstRate ?? '').replace(/%/g, ''),
+      typeOfSupply: item?.typeOfSupply || raw?.typeOfSupply || '',
     })
     setIsEditOpen(true)
   }
@@ -172,6 +204,8 @@ function ItemsPage({ companyId, myStockItems = false }) {
         hsnCode: editForm.hsnCode,
         godown: editForm.godown,
         batch: editForm.batch,
+        gstRate: editForm.gstRate ? `${editForm.gstRate}%` : '',
+        typeOfSupply: editForm.typeOfSupply,
       },
     }
 

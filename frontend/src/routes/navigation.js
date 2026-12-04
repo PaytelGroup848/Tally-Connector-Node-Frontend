@@ -7,8 +7,10 @@ import {
   FileText,
   HandCoins,
   LayoutDashboard,
+  List,
   Package,
   Plus,
+  RefreshCw,
   Search,
   Building,
   ShoppingCart,
@@ -35,6 +37,8 @@ export const navItems = [
   [Search, "GST Search", false, "NEW", "gst-search"],
   [FileText, "My Eway Bill", false, false, "my-eway-bill"],
   [DatabaseBackup, "Data Backup", false, false, "data-backup"],
+  [RefreshCw, "Sync Dashboard", false, false, "dashboard/sync-errors"],
+  [List, "All Entries", false, false, "all-entries"],
 ];
 
 export const submenuItems = {

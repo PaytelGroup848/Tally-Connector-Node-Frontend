@@ -3,7 +3,7 @@ import {
   extractBatches, extractGodowns, extractLedgerTypes, extractLedgers, extractStockItems, extractVoucherNumbers, extractVouchers,
   fetchCompanyBatches, fetchCompanyGodowns, fetchCompanyLedgerTypes, fetchCompanyLedgers, fetchCompanyStock, fetchCompanyVoucherNumbers, fetchCompanyVouchers,
 } from "../services/companiesApi";
-import { extractCustomers, extractSuppliers, fetchCustomers, fetchSuppliers } from "../services/customersApi";
+import { extractAllParties, fetchAllParties } from "../services/partiesApi";
 import { DROPDOWN_PAGE_SIZE } from "../utils/voucherHelpers";
 
 const getOptionKey = (item) => {
@@ -30,8 +30,7 @@ const appendUniqueOptions = (existingItems, newItems) => {
 
 export function useVoucherOptionPagination({ state, requestCompanyId, accessToken, enableVoucherDropdownPagination }) {
   const {
-    setCustomers,
-    setSuppliers,
+    setParties,
     setStockItems,
     setVouchers,
     setVoucherNumbers,
@@ -50,7 +49,7 @@ export function useVoucherOptionPagination({ state, requestCompanyId, accessToke
 
   useEffect(() => {
     searchBasePagesRef.current = {};
-    ["customers", "suppliers", "ledgers", "stock", "godowns", "batches", "vouchers", "voucherNumbers", "ledgerTypes"].forEach((source) => {
+    ["parties", "ledgers", "stock", "godowns", "batches", "vouchers", "voucherNumbers", "ledgerTypes"].forEach((source) => {
       searchRequestsRef.current[source] =
         (searchRequestsRef.current[source] || 0) + 1;
     });
@@ -96,29 +95,17 @@ const loadMoreOptions = async (source) => {
           extract: extractVoucherNumbers,
           setItems: setVoucherNumbers,
         },
-        customers: {
+        parties: {
           fetch: () =>
-            fetchCustomers({
+            fetchAllParties({
               companyId: requestCompanyId,
               accessToken,
               page: currentPage.nextPage,
               limit: DROPDOWN_PAGE_SIZE,
               q: currentPage.q || "",
             }),
-          extract: extractCustomers,
-          setItems: setCustomers,
-        },
-        suppliers: {
-          fetch: () =>
-            fetchSuppliers({
-              companyId: requestCompanyId,
-              accessToken,
-              page: currentPage.nextPage,
-              limit: DROPDOWN_PAGE_SIZE,
-              q: currentPage.q || "",
-            }),
-          extract: extractSuppliers,
-          setItems: setSuppliers,
+          extract: extractAllParties,
+          setItems: setParties,
         },
         stock: {
           fetch: () =>
@@ -267,39 +254,22 @@ const searchOptions = async (sources, query) => {
           [source]: normalizedQuery,
         }));
         const sourceConfig = {
-          customers: {
+          parties: {
             fetch: () =>
-              fetchCustomers({
+              fetchAllParties({
                 companyId: requestCompanyId,
                 accessToken,
                 page: 1,
                 limit: DROPDOWN_PAGE_SIZE,
                 q: normalizedQuery,
               }),
-            extract: extractCustomers,
+            extract: extractAllParties,
             setItems: (items) =>
               setDropdownSearchOptions((existingOptions) => ({
                 ...existingOptions,
                 [source]: items,
               })),
-            appendItems: setCustomers,
-          },
-          suppliers: {
-            fetch: () =>
-              fetchSuppliers({
-                companyId: requestCompanyId,
-                accessToken,
-                page: 1,
-                limit: DROPDOWN_PAGE_SIZE,
-                q: normalizedQuery,
-              }),
-            extract: extractSuppliers,
-            setItems: (items) =>
-              setDropdownSearchOptions((existingOptions) => ({
-                ...existingOptions,
-                [source]: items,
-              })),
-            appendItems: setSuppliers,
+            appendItems: setParties,
           },
           ledgers: {
             fetch: () =>

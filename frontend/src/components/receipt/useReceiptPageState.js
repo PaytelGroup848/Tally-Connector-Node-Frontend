@@ -10,8 +10,7 @@ import {
   fetchCompanyVoucherTypes,
   postCompanyCommand,
 } from '../../services/companiesApi';
-import { extractCustomers } from '../../services/customersApi';
-import { fetchParties } from '../../services/partiesApi';
+import { extractAllParties, fetchAllParties } from '../../services/partiesApi';
 import useAuthStore from '../../store/authStore';
 import { useCompanyDataYear, isDateWithinCompanyDataYear } from '../../hooks/useCompanyDataYear';
 import {
@@ -21,6 +20,29 @@ import {
   getVoucherTypeName,
   LEDGER_PAGE_SIZE,
 } from '../../utils/receipt';
+
+// Universal party lookup: customers + suppliers ek hi API se aate hain.
+const getPartySources = () => ['parties'];
+
+const getPartyName = (entry) =>
+  getDisplayName(entry, ['ledgerName', 'name', 'displayName', 'partyName']);
+
+const appendUniqueParties = (existing, incoming) => {
+  const seen = new Set(
+    existing.map(getPartyName).filter(Boolean).map((name) => name.toLowerCase()),
+  );
+  return [
+    ...existing,
+    ...incoming.filter((entry) => {
+      const name = getPartyName(entry);
+      if (!name) return false;
+      const key = name.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }),
+  ];
+};
 
 export function useReceiptPageState({
   companyId: companyIdProp,
@@ -43,18 +65,28 @@ export function useReceiptPageState({
   const [voucherTypesLoading, setVoucherTypesLoading] = useState(false);
   const [voucherTypesError, setVoucherTypesError] = useState('');
 
+  const partySources = useMemo(() => getPartySources(), []);
   const [ledgerOptions, setLedgerOptions] = useState([]);
   const [ledgerSearchOptions, setLedgerSearchOptions] = useState([]);
   const [ledgerSearchQuery, setLedgerSearchQuery] = useState('');
-  const [ledgerPage, setLedgerPage] = useState({
-    nextPage: 1,
-    hasMore: false,
-    loading: false,
-    error: '',
-  });
-  const ledgerPageRef = useRef(ledgerPage);
-  const ledgerSearchRequestRef = useRef(0);
-  const ledgerSearchBasePageRef = useRef(null);
+  const [partySourcePages, setPartySourcePages] = useState({});
+  const partySourcePagesRef = useRef({});
+  const partySearchRequestRef = useRef(0);
+  const partySearchBaseStateRef = useRef(null);
+
+  const ledgerPage = useMemo(() => {
+    const pages = Object.values(partySourcePages);
+    return {
+      hasMore: pages.some((page) => page.hasMore),
+      loading: pages.some((page) => page.loading),
+      error: pages.find((page) => page.error)?.error || '',
+    };
+  }, [partySourcePages]);
+
+  const fetchPartySource = (source, { page, limit, q }) =>
+    fetchAllParties({ companyId, accessToken, page, limit, q });
+
+  const extractPartySource = (source, response) => extractAllParties(response);
 
   const [closingBalance, setClosingBalance] = useState('');
   const [closingBalanceLoading, setClosingBalanceLoading] = useState(false);
@@ -85,11 +117,6 @@ export function useReceiptPageState({
   const submitCooldownTimerRef = useRef(null);
   const submitRequestRef = useRef(false);
 
-  const updateLedgerPage = (pageState) => {
-    ledgerPageRef.current = pageState;
-    setLedgerPage(pageState);
-  };
-
   const updateField = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }));
   };
@@ -119,111 +146,163 @@ export function useReceiptPageState({
   };
 
   const loadMoreLedgers = async () => {
-    const currentPage = ledgerPageRef.current;
-    if (!currentPage.hasMore || currentPage.loading) return;
-    const requestId = ledgerSearchRequestRef.current;
+    const sourcesToLoad = partySources.filter((source) => {
+      const pageState = partySourcePagesRef.current[source];
+      return pageState?.hasMore && !pageState.loading;
+    });
+    if (!sourcesToLoad.length) return;
 
-    updateLedgerPage({ ...currentPage, loading: true, error: '' });
+    const requestId = partySearchRequestRef.current;
+    const loadingPages = { ...partySourcePagesRef.current };
+    sourcesToLoad.forEach((source) => {
+      loadingPages[source] = { ...loadingPages[source], loading: true, error: '' };
+    });
+    partySourcePagesRef.current = loadingPages;
+    setPartySourcePages(loadingPages);
 
-    try {
-      const response = await fetchCompanyLedgers(accessToken, companyId, {
-        page: currentPage.nextPage,
-        limit: LEDGER_PAGE_SIZE,
-        q: currentPage.q || '',
-      });
+    const results = await Promise.all(
+      sourcesToLoad.map(async (source) => {
+        const pageState = loadingPages[source];
+        try {
+          const response = await fetchPartySource(source, {
+            page: pageState.nextPage,
+            limit: LEDGER_PAGE_SIZE,
+            q: pageState.q || '',
+          });
+          return { source, pageState, items: extractPartySource(source, response), error: '' };
+        } catch (error) {
+          return {
+            source,
+            pageState,
+            items: [],
+            error:
+              error instanceof Error ? error.message : 'Unable to load more parties.',
+          };
+        }
+      }),
+    );
 
-      const ledgers = extractLedgers(response).filter((ledger) =>
-        getDisplayName(ledger, ['ledgerName', 'name', 'displayName', 'partyName']),
-      );
+    if (partySearchRequestRef.current !== requestId) return;
 
-      if (ledgerSearchRequestRef.current !== requestId) return;
-      if (currentPage.q) {
-        setLedgerSearchOptions((existingLedgers) => [...existingLedgers, ...ledgers]);
-        setLedgerOptions((existingLedgers) => [...existingLedgers, ...ledgers]);
-      } else {
-        setLedgerOptions((existingLedgers) => [...existingLedgers, ...ledgers]);
+    const nextPages = { ...partySourcePagesRef.current };
+    const appended = [];
+    results.forEach(({ source, pageState, items, error }) => {
+      if (error) {
+        nextPages[source] = { ...partySourcePagesRef.current[source], loading: false, error };
+        return;
       }
-      updateLedgerPage({
-        nextPage: currentPage.nextPage + 1,
-        hasMore: ledgers.length >= LEDGER_PAGE_SIZE,
+      appended.push(...items);
+      nextPages[source] = {
+        nextPage: pageState.nextPage + 1,
+        hasMore: items.length >= LEDGER_PAGE_SIZE,
         loading: false,
         error: '',
-        q: currentPage.q || '',
-      });
-    } catch (error) {
-      if (ledgerSearchRequestRef.current !== requestId) return;
-      updateLedgerPage({
-        ...currentPage,
-        loading: false,
-        error:
-          error instanceof Error ? error.message : 'Unable to load more ledgers.',
-      });
+        q: pageState.q || '',
+      };
+    });
+
+    partySourcePagesRef.current = nextPages;
+    setPartySourcePages(nextPages);
+
+    if (appended.length) {
+      const searching = results.some((result) => result.pageState.q);
+      setLedgerOptions((existingLedgers) => appendUniqueParties(existingLedgers, appended));
+      if (searching) {
+        setLedgerSearchOptions((existingLedgers) => appendUniqueParties(existingLedgers, appended));
+      }
     }
   };
 
   const searchLedgers = async (query) => {
     const normalizedQuery = String(query || '').trim();
-    const requestId = ++ledgerSearchRequestRef.current;
+    const requestId = ++partySearchRequestRef.current;
 
     if (!normalizedQuery) {
       setLedgerSearchQuery('');
       setLedgerSearchOptions([]);
-      if (ledgerPageRef.current) {
-        updateLedgerPage({
-          ...ledgerPageRef.current,
-          ...(ledgerSearchBasePageRef.current || {}),
-          loading: false,
-          error: '',
-          q: '',
-        });
+      const baseState = partySearchBaseStateRef.current;
+      if (baseState) {
+        partySourcePagesRef.current = baseState.pages;
+        setPartySourcePages(baseState.pages);
       }
-      ledgerSearchBasePageRef.current = null;
+      partySearchBaseStateRef.current = null;
       return;
     }
 
     setLedgerSearchQuery(normalizedQuery);
     setLedgerSearchOptions([]);
-    if (!ledgerSearchBasePageRef.current) {
-      ledgerSearchBasePageRef.current = { ...ledgerPageRef.current };
+
+    if (!partySearchBaseStateRef.current) {
+      partySearchBaseStateRef.current = { pages: partySourcePagesRef.current };
     }
-    updateLedgerPage({
-      ...ledgerPageRef.current,
-      nextPage: 1,
-      hasMore: false,
-      loading: true,
-      error: '',
-      q: normalizedQuery,
-    });
 
-    try {
-      const response = await fetchCompanyLedgers(accessToken, companyId, {
-        page: 1,
-        limit: LEDGER_PAGE_SIZE,
+    const searchingPages = {};
+    partySources.forEach((source) => {
+      searchingPages[source] = {
+        nextPage: 1,
+        hasMore: false,
+        loading: true,
+        error: '',
         q: normalizedQuery,
-      });
-      if (ledgerSearchRequestRef.current !== requestId) return;
+      };
+    });
+    partySourcePagesRef.current = searchingPages;
+    setPartySourcePages(searchingPages);
 
-      const ledgers = extractLedgers(response).filter((ledger) =>
-        getDisplayName(ledger, ['ledgerName', 'name', 'displayName', 'partyName']),
-      );
-      setLedgerSearchOptions(ledgers);
-      setLedgerOptions((existingLedgers) => [...existingLedgers, ...ledgers]);
-      updateLedgerPage({
+    const results = await Promise.all(
+      partySources.map(async (source) => {
+        try {
+          const response = await fetchPartySource(source, {
+            page: 1,
+            limit: LEDGER_PAGE_SIZE,
+            q: normalizedQuery,
+          });
+          return { source, items: extractPartySource(source, response), error: '' };
+        } catch (error) {
+          return {
+            source,
+            items: [],
+            error:
+              error instanceof Error ? error.message : 'Unable to search parties.',
+          };
+        }
+      }),
+    );
+
+    if (partySearchRequestRef.current !== requestId) return;
+
+    const nextPages = {};
+    let combined = [];
+    let firstError = '';
+    results.forEach(({ source, items, error }) => {
+      if (error) {
+        nextPages[source] = {
+          nextPage: 1,
+          hasMore: false,
+          loading: false,
+          error,
+          q: normalizedQuery,
+        };
+        if (!firstError) firstError = error;
+        return;
+      }
+      combined = combined.concat(items);
+      nextPages[source] = {
         nextPage: 2,
-        hasMore: ledgers.length >= LEDGER_PAGE_SIZE,
+        hasMore: items.length >= LEDGER_PAGE_SIZE,
         loading: false,
         error: '',
         q: normalizedQuery,
-      });
-    } catch (error) {
-      if (ledgerSearchRequestRef.current !== requestId) return;
-      updateLedgerPage({
-        ...ledgerPageRef.current,
-        loading: false,
-        error:
-          error instanceof Error ? error.message : 'Unable to search ledgers.',
-      });
+      };
+    });
+
+    partySourcePagesRef.current = nextPages;
+    setPartySourcePages(nextPages);
+    setLedgerSearchOptions(combined);
+    if (combined.length) {
+      setLedgerOptions((existingLedgers) => appendUniqueParties(existingLedgers, combined));
     }
+    if (firstError) setOptionsError(firstError);
   };
 
   const searchBanks = async (query) => {
@@ -273,7 +352,7 @@ export function useReceiptPageState({
     setClosingBalanceLoading(true);
 
     const [partiesResult, ledgersResult] = await Promise.allSettled([
-      fetchParties({
+      fetchAllParties({
         companyId,
         accessToken,
         page: 1,
@@ -290,7 +369,7 @@ export function useReceiptPageState({
     if (requestId !== closingBalanceRequestRef.current) return;
 
     const matchingEntries = [
-      ...(partiesResult.status === 'fulfilled' ? extractCustomers(partiesResult.value) : []),
+      ...(partiesResult.status === 'fulfilled' ? extractAllParties(partiesResult.value) : []),
       ...(ledgersResult.status === 'fulfilled' ? extractLedgers(ledgersResult.value) : []),
     ].filter((entry) => {
       const name = getDisplayName(entry, [
@@ -409,52 +488,84 @@ export function useReceiptPageState({
   }, [accessToken, companyId, documentType]);
 
   useEffect(() => {
-    ledgerSearchRequestRef.current += 1;
-    ledgerSearchBasePageRef.current = null;
+    partySearchRequestRef.current += 1;
+    partySearchBaseStateRef.current = null;
     setLedgerSearchOptions([]);
     setLedgerSearchQuery('');
+
     if (!accessToken || !companyId) {
       setLedgerOptions([]);
-      updateLedgerPage({ nextPage: 1, hasMore: false, loading: false, error: '' });
+      partySourcePagesRef.current = {};
+      setPartySourcePages({});
       return undefined;
     }
 
     let mounted = true;
+    const requestId = partySearchRequestRef.current;
     setOptionsLoading(true);
     setOptionsError('');
-    updateLedgerPage({ nextPage: 1, hasMore: false, loading: false, error: '' });
 
-    fetchCompanyLedgers(accessToken, companyId, { page: 1, limit: LEDGER_PAGE_SIZE })
-      .then((response) => {
-        if (!mounted) return;
+    const loadingPages = {};
+    partySources.forEach((source) => {
+      loadingPages[source] = { nextPage: 1, hasMore: false, loading: true, error: '', q: '' };
+    });
+    partySourcePagesRef.current = loadingPages;
+    setPartySourcePages(loadingPages);
 
-        const firstPage = extractLedgers(response).filter((ledger) =>
-          getDisplayName(ledger, ['ledgerName', 'name', 'displayName', 'partyName']),
-        );
+    const loadInitialParties = async () => {
+      const results = await Promise.all(
+        partySources.map(async (source) => {
+          try {
+            const response = await fetchPartySource(source, {
+              page: 1,
+              limit: LEDGER_PAGE_SIZE,
+              q: '',
+            });
+            return { source, items: extractPartySource(source, response), error: '' };
+          } catch (error) {
+            return {
+              source,
+              items: [],
+              error: error instanceof Error ? error.message : 'Unable to load parties.',
+            };
+          }
+        }),
+      );
 
-        setLedgerOptions(firstPage);
-        updateLedgerPage({
+      if (!mounted || partySearchRequestRef.current !== requestId) return;
+
+      const nextPages = {};
+      let combined = [];
+      let firstError = '';
+      results.forEach(({ source, items, error }) => {
+        if (error) {
+          nextPages[source] = { nextPage: 1, hasMore: false, loading: false, error, q: '' };
+          if (!firstError) firstError = error;
+          return;
+        }
+        combined = combined.concat(items);
+        nextPages[source] = {
           nextPage: 2,
-          hasMore: firstPage.length >= LEDGER_PAGE_SIZE,
+          hasMore: items.length >= LEDGER_PAGE_SIZE,
           loading: false,
           error: '',
-        });
-      })
-      .catch((error) => {
-        if (!mounted) return;
-
-        setLedgerOptions([]);
-        updateLedgerPage({ nextPage: 1, hasMore: false, loading: false, error: '' });
-        setOptionsError(error?.message || 'Unable to load ledger options.');
-      })
-      .finally(() => {
-        if (mounted) setOptionsLoading(false);
+          q: '',
+        };
       });
+
+      partySourcePagesRef.current = nextPages;
+      setPartySourcePages(nextPages);
+      setLedgerOptions(combined.filter((entry) => getPartyName(entry)));
+      if (firstError) setOptionsError(firstError);
+      setOptionsLoading(false);
+    };
+
+    loadInitialParties();
 
     return () => {
       mounted = false;
     };
-  }, [accessToken, companyId]);
+  }, [accessToken, companyId, documentType]);
 
   const selectedParty = useMemo(
     () =>

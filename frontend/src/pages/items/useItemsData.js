@@ -4,7 +4,7 @@ import {
   extractLedgerPagination,
   extractStockItems,
   fetchCompanyCommands,
-  fetchCompanyStock,
+  fetchCompanyItems,
 } from '../../services/companiesApi'
 import { isCreatedAtInRange } from './utils'
 
@@ -44,12 +44,10 @@ export default function useItemsData({
 
     const stockRequest = myStockItems
       ? Promise.resolve(null)
-      : fetchCompanyStock(accessToken, companyId, {
+      : fetchCompanyItems(accessToken, companyId, {
           page: currentPage,
           limit: pageSize,
           q: query,
-          startDate: startDate || undefined,
-          endDate: endDate || undefined,
         })
 
     const commandRequest = myStockItems

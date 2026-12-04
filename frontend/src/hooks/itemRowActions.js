@@ -1,86 +1,94 @@
 import { createEmptyItemRow } from "../utils/voucherHelpers";
 
-export function createItemRowActions({ stockItems, setItemRows, setClearToken, findStockRate, findStockQuantity, findStockUnits, findStockHsnCode, findStockGstRate, defaultTaxInclusive = false }) {
-const updateItemRow = (rowId, field, value) => {
-      setItemRows((currentRows) =>
-        currentRows.map((row) =>
-          row.id === rowId
-            ? {
-                ...row,
-                [field]: value,
-              }
-            : row,
-        ),
-      );
-    };
+export function createItemRowActions({
+  stockItems,
+  setItemRows,
+  setClearToken,
+  findStockRate,
+  findStockQuantity,
+  findStockUnits,
+  findStockHsnCode,
+  findStockGstRate,
+  defaultTaxInclusive = false,
+}) {
+  const updateItemRow = (rowId, field, value) => {
+    setItemRows((currentRows) =>
+      currentRows.map((row) =>
+        row.id === rowId
+          ? {
+              ...row,
+              [field]: value,
+            }
+          : row,
+      ),
+    );
+  };
 
-const updateItemRowValues = (rowId, changes) => {
-      setItemRows((currentRows) =>
-        currentRows.map((row) =>
-          row.id === rowId
-            ? {
-                ...row,
-                ...changes,
-              }
-            : row,
-        ),
-      );
-    };
+  const updateItemRowValues = (rowId, changes) => {
+    setItemRows((currentRows) =>
+      currentRows.map((row) =>
+        row.id === rowId
+          ? {
+              ...row,
+              ...changes,
+            }
+          : row,
+      ),
+    );
+  };
 
-const handleItemSelect = (rowId, itemName) => {
-      const matchingRate = findStockRate(stockItems, itemName);
-      const matchingQuantity = findStockQuantity(stockItems, itemName);
-      const matchingHsnCode = findStockHsnCode(stockItems, itemName);
-      const matchingGstRate = findStockGstRate
-        ? findStockGstRate(stockItems, itemName)
-        : "";
+  const handleItemSelect = (rowId, itemName) => {
+    // 1. Pehle stockItems me se wo pura item object dhundo
+    const selectedItem = stockItems.find(
+      (item) =>
+        item.name === itemName ||
+        item.itemName === itemName ||
+        item.item === itemName,
+    );
 
-      updateItemRowValues(rowId, {
-        item: itemName,
-        quantity: matchingQuantity !== "" ? matchingQuantity : "0",
-        rate: matchingRate,
-        units: findStockUnits(stockItems, itemName),
-        hsnCode: matchingHsnCode,
-        gstRate: matchingGstRate !== "" ? matchingGstRate : "18",
-      });
-    };
+    if (!selectedItem) {
+      // Agar kisi wajah se item nahi mila, toh basic update karo
+      updateItemRowValues(rowId, { item: itemName });
+      return;
+    }
 
-const addItemRow = () => {
-      setItemRows((currentRows) => [
-        ...currentRows,
-        createEmptyItemRow({ taxInclusive: defaultTaxInclusive }),
-      ]);
-    };
+    const raw = selectedItem.raw || {};
 
-const clearItemRow = (rowId) => {
-      setItemRows((currentRows) =>
-        currentRows.map((row) =>
-          row.id === rowId
-            ? {
-                ...row,
-                item: "",
-                quantity: "0",
-                rate: "",
-                units: "",
-                discount: "0",
-                hsnCode: "",
-                godown: "",
-                description: "",
-                gstRate: "18",
-                taxInclusive: defaultTaxInclusive,
-                taxMode: defaultTaxInclusive ? "included" : "excluded",
-              }
-            : row,
-        ),
-      );
-    };
+    // Quantity live value hai (Sales/Purchase sync se update hoti hai), isliye
+    // top-level field ko priority do — raw sirf fallback hai.
+    const quantity = selectedItem.quantity ?? raw.quantity ?? "0";
+    const rate = selectedItem.rate ?? raw.rate ?? "";
+    const units = selectedItem.unit || raw.unit || raw.units || "";
+    const hsnCode = selectedItem.hsn || raw.hsnCode || "";
+    const godown = selectedItem.godown || raw.godown || "";
 
-const deleteItemRow = (rowId) => {
-      setItemRows((currentRows) => {
-        if (currentRows.length === 1) {
-          return [
-            {
-              ...currentRows[0],
+    let gstRate = selectedItem.gstRate || raw.gstRate || "18";
+    gstRate = String(gstRate).replace(/%/g, "").trim();
+
+    updateItemRowValues(rowId, {
+      item: itemName,
+      quantity: String(quantity),
+      rate: String(rate),
+      units: units,
+      hsnCode: hsnCode,
+      gstRate: gstRate,
+      godown: godown,
+    });
+  };
+
+  const addItemRow = () => {
+    setItemRows((currentRows) => [
+      ...currentRows,
+      createEmptyItemRow({ taxInclusive: defaultTaxInclusive }),
+    ]);
+  };
+
+  const clearItemRow = (rowId) => {
+    setItemRows((currentRows) =>
+      currentRows.map((row) =>
+        row.id === rowId
+          ? {
+              ...row,
               item: "",
               quantity: "0",
               rate: "",
@@ -92,21 +100,50 @@ const deleteItemRow = (rowId) => {
               gstRate: "18",
               taxInclusive: defaultTaxInclusive,
               taxMode: defaultTaxInclusive ? "included" : "excluded",
-            },
-          ];
-        }
+            }
+          : row,
+      ),
+    );
+  };
 
-        return currentRows.filter((row) => row.id !== rowId);
-      });
-    };
+  const deleteItemRow = (rowId) => {
+    setItemRows((currentRows) => {
+      if (currentRows.length === 1) {
+        return [
+          {
+            ...currentRows[0],
+            item: "",
+            quantity: "0",
+            rate: "",
+            units: "",
+            discount: "0",
+            hsnCode: "",
+            godown: "",
+            description: "",
+            gstRate: "18",
+            taxInclusive: defaultTaxInclusive,
+            taxMode: defaultTaxInclusive ? "included" : "excluded",
+          },
+        ];
+      }
 
-const resetItemRows = () => {
-      setItemRows([
-        createEmptyItemRow({ taxInclusive: defaultTaxInclusive }),
-      ]);
+      return currentRows.filter((row) => row.id !== rowId);
+    });
+  };
 
-      setClearToken((token) => token + 1);
-    };
+  const resetItemRows = () => {
+    setItemRows([createEmptyItemRow({ taxInclusive: defaultTaxInclusive })]);
 
-  return { updateItemRow, updateItemRowValues, handleItemSelect, addItemRow, clearItemRow, deleteItemRow, resetItemRows };
+    setClearToken((token) => token + 1);
+  };
+
+  return {
+    updateItemRow,
+    updateItemRowValues,
+    handleItemSelect,
+    addItemRow,
+    clearItemRow,
+    deleteItemRow,
+    resetItemRows,
+  };
 }

@@ -1,8 +1,7 @@
 import { DROPDOWN_PAGE_SIZE } from "./voucherHelpers";
 
 export function buildVoucherOptions({
-  customers,
-  suppliers,
+  parties,
   stockItems,
   batches,
   vouchers,
@@ -18,36 +17,9 @@ export function buildVoucherOptions({
   getVoucherValue,
   isSalesInvoice,
   isSalesOrder,
-  isSupplierVoucher,
   visibleVoucherTypeCount,
   setVisibleVoucherTypeCount,
 }) {
-  const customerOptions = customers
-    .map((customer) =>
-      getDisplayValue(customer, [
-        "name",
-        "customerName",
-        "partyName",
-        "ledgerName",
-        "displayName",
-      ]),
-    )
-    .filter(Boolean)
-    .filter((name, index, names) => names.indexOf(name) === index);
-
-  const supplierOptions = suppliers
-    .map((supplier) =>
-      getDisplayValue(supplier, [
-        "name",
-        "supplierName",
-        "partyName",
-        "ledgerName",
-        "displayName",
-      ]),
-    )
-    .filter(Boolean)
-    .filter((name, index, names) => names.indexOf(name) === index);
-
   const optionStockItems = dropdownSearchQueries.stock
     ? dropdownSearchOptions.stock || []
     : stockItems;
@@ -137,19 +109,16 @@ export function buildVoucherOptions({
     .filter(Boolean)
     .filter((value, index, values) => values.indexOf(value) === index);
 
-  const partyCustomers = dropdownSearchQueries.customers
-    ? dropdownSearchOptions.customers || []
-    : customers;
-  const partySuppliers = dropdownSearchQueries.suppliers
-    ? dropdownSearchOptions.suppliers || []
-    : suppliers;
-  const partyLedgers = optionLedgers;
+  const partyRecords = dropdownSearchQueries.parties
+    ? dropdownSearchOptions.parties || []
+    : parties;
 
-  const partyCustomerOptions = partyCustomers
-    .map((customer) =>
-      getDisplayValue(customer, [
+  // Universal party lookup: customers + suppliers already come merged from a
+  // single API, so the Party Name options are built straight from it.
+  const partyOptions = partyRecords
+    .map((party) =>
+      getDisplayValue(party, [
         "name",
-        "customerName",
         "partyName",
         "ledgerName",
         "displayName",
@@ -157,47 +126,6 @@ export function buildVoucherOptions({
     )
     .filter(Boolean)
     .filter((name, index, names) => names.indexOf(name) === index);
-
-  const partySupplierOptions = partySuppliers
-    .map((supplier) =>
-      getDisplayValue(supplier, [
-        "name",
-        "supplierName",
-        "partyName",
-        "ledgerName",
-        "displayName",
-      ]),
-    )
-    .filter(Boolean)
-    .filter((name, index, names) => names.indexOf(name) === index);
-
-  const partyLedgerOptions = [
-    ...partyCustomerOptions,
-    ...partyLedgers
-      .map((ledger) =>
-        getDisplayValue(ledger, [
-          "ledgerName",
-          "name",
-          "displayName",
-          "partyName",
-        ]),
-      )
-      .filter(Boolean),
-  ].filter((value, index, values) => values.indexOf(value) === index);
-
-  const supplierLedgerOptions = [
-    ...partySupplierOptions,
-    ...partyLedgers
-      .map((ledger) =>
-        getDisplayValue(ledger, [
-          "ledgerName",
-          "name",
-          "displayName",
-          "partyName",
-        ]),
-      )
-      .filter(Boolean),
-  ].filter((value, index, values) => values.indexOf(value) === index);
 
   const ledgerOptions = optionLedgers
     .map((ledger) =>
@@ -259,23 +187,13 @@ export function buildVoucherOptions({
     .filter(Boolean)
     .filter((value, index, values) => values.indexOf(value) === index);
 
-  const partySources = isSupplierVoucher
-    ? ["suppliers", "ledgers"]
-    : ["customers", "ledgers"];
-
-  const partyOptions = isSupplierVoucher
-    ? supplierLedgerOptions
-    : partyLedgerOptions;
+  const partySources = ["parties"];
 
   return {
-    customerOptions,
-    supplierOptions,
     itemOptions,
     voucherPartyOptions,
     voucherNumberOptions,
     ledgerTypeOptions,
-    partyLedgerOptions,
-    supplierLedgerOptions,
     ledgerOptions,
     voucherTypeOptions,
     visibleVoucherTypeOptions,

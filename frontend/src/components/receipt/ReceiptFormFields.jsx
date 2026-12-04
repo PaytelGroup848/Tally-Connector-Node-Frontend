@@ -131,7 +131,7 @@ export default function ReceiptFormFields({
 
           <SearchableDropdown
             name="ledger"
-            label="ledgers"
+            label="parties"
             options={(ledgerSearchQuery ? ledgerSearchOptions : ledgerOptions).map((ledger) =>
               getDisplayName(ledger, [
                 "ledgerName",
