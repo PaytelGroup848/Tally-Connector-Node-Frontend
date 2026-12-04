@@ -12,7 +12,56 @@ function withTimeout(promise, timeoutMs, message) {
 }
 
 export function createVoucherSubmitHandler(options) {
-  const { title, accessToken, isJournalStyleVoucher, isSalesInvoice, defaultVoucherType, isReceiptDeliveryNote, companyDataYear, requestCompanyId, setSubmitError, setShowSuccessAnimation, advancedVoucherFieldNames, journalRows, isStockJournal, getJournalTotalsInPaise, formatJournalPaise, isSalesOrder, isNoteVoucher, sourceRows, destinationRows, itemRows, setIsSubmitting, submitRequestRef, calculateRowTaxBreakdown, calculateRowAmount, calculateLedgerTotals, subtotal, isJournal, isContra, isSameState, selectedGstin, setSelectedGstin, postCompanyCommand, extractCommandId, fetchCommandStatus, extractCommandStatus, getCommandFailureDetails, setSelectedParty, setSelectedVoucherNumber, resetSelectedPartyBalance, setAdditionalLedgers, setShowLedgerPanel, setJournalRows, createJournalRow, setSourceRows, setDestinationRows, createStockJournalRow, resetItemRows, successTimerRef } = options;
+  const {
+    title,
+    accessToken,
+    isJournalStyleVoucher,
+    isSalesInvoice,
+    defaultVoucherType,
+    isReceiptDeliveryNote,
+    companyDataYear,
+    requestCompanyId,
+    setSubmitError,
+    setShowSuccessAnimation,
+    advancedVoucherFieldNames,
+    journalRows,
+    isStockJournal,
+    getJournalTotalsInPaise,
+    formatJournalPaise,
+    isSalesOrder,
+    isNoteVoucher,
+    sourceRows,
+    destinationRows,
+    itemRows,
+    setIsSubmitting,
+    submitRequestRef,
+    calculateRowTaxBreakdown,
+    calculateRowAmount,
+    calculateLedgerTotals,
+    subtotal,
+    isJournal,
+    isContra,
+    isSameState,
+    selectedGstin,
+    setSelectedGstin,
+    postCompanyCommand,
+    extractCommandId,
+    fetchCommandStatus,
+    extractCommandStatus,
+    getCommandFailureDetails,
+    setSelectedParty,
+    setSelectedVoucherNumber,
+    resetSelectedPartyBalance,
+    setAdditionalLedgers,
+    setShowLedgerPanel,
+    setJournalRows,
+    createJournalRow,
+    setSourceRows,
+    setDestinationRows,
+    createStockJournalRow,
+    resetItemRows,
+    successTimerRef,
+  } = options;
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -30,7 +79,7 @@ export function createVoucherSubmitHandler(options) {
       advancedVoucherFieldNames.map((fieldName) => [
         fieldName,
         values[fieldName === "orderDate" ? "advancedOrderDate" : fieldName] ||
-        "",
+          "",
       ]),
     );
     const journalPartyName =
@@ -94,7 +143,9 @@ export function createVoucherSubmitHandler(options) {
     }
 
     if (companyDataYear.loading) {
-      setSubmitError(validationError("Wait for the company data year to finish loading."));
+      setSubmitError(
+        validationError("Wait for the company data year to finish loading."),
+      );
       return;
     }
 
@@ -284,47 +335,47 @@ export function createVoucherSubmitHandler(options) {
 
       const items = isStockJournal
         ? {
-          source: sourceRows.map((row) => ({
-            ...row,
-            quantity: Number(row.qty) || 0,
-            amount: (Number(row.qty) || 0) * (Number(row.rate) || 0),
-          })),
-          destination: destinationRows.map((row) => ({
-            ...row,
-            quantity: Number(row.qty) || 0,
-            amount: (Number(row.qty) || 0) * (Number(row.rate) || 0),
-          })),
-        }
+            source: sourceRows.map((row) => ({
+              ...row,
+              quantity: Number(row.qty) || 0,
+              amount: (Number(row.qty) || 0) * (Number(row.rate) || 0),
+            })),
+            destination: destinationRows.map((row) => ({
+              ...row,
+              quantity: Number(row.qty) || 0,
+              amount: (Number(row.qty) || 0) * (Number(row.rate) || 0),
+            })),
+          }
         : isJournalStyleVoucher
           ? journalRows.map((row) => ({
-            type: row.type,
-            partyName: row.partyName,
-            amount: Number(row.amount) || 0,
-          }))
+              type: row.type,
+              partyName: row.partyName,
+              amount: Number(row.amount) || 0,
+            }))
           : itemRows.map((row) => {
-            const taxBreakdown = calculateRowTaxBreakdown(row);
-            const taxMode = getItemRowTaxMode(row);
+              const taxBreakdown = calculateRowTaxBreakdown(row);
+              const taxMode = getItemRowTaxMode(row);
 
-            return {
-              itemName: row.item || "",
-              quantity: Number(row.quantity) || 0,
-              rate: Number(row.rate) || 0,
-              units: row.units || "",
-              discount: Number(row.discount) || 0,
-              hsnCode: row.hsnCode || "",
-              godown: row.godown || "",
-              description: row.description || "",
-              amount: calculateRowAmount(row),
-              gstRate: Number(row.gstRate ?? 18),
-              taxableValue: Number(calculateRowAmount(row).toFixed(2)),
-              taxAmount: taxBreakdown.taxAmount,
-              cgstAmount: taxBreakdown.cgstAmount,
-              sgstAmount: taxBreakdown.sgstAmount,
-              igstAmount: taxBreakdown.igstAmount,
-              taxInclusive: taxMode === "included",
-              taxMode,
-            };
-          });
+              return {
+                itemName: row.item || "",
+                quantity: Number(row.quantity) || 0,
+                rate: Number(row.rate) || 0,
+                units: row.units || "",
+                discount: Number(row.discount) || 0,
+                hsnCode: row.hsnCode || "",
+                godown: row.godown || "",
+                description: row.description || "",
+                amount: calculateRowAmount(row),
+                gstRate: Number(row.gstRate ?? 18),
+                taxableValue: Number(calculateRowAmount(row).toFixed(2)),
+                taxAmount: taxBreakdown.taxAmount,
+                cgstAmount: taxBreakdown.cgstAmount,
+                sgstAmount: taxBreakdown.sgstAmount,
+                igstAmount: taxBreakdown.igstAmount,
+                taxInclusive: taxMode === "included",
+                taxMode,
+              };
+            });
 
       const ledgerTotals = calculateLedgerTotals();
 
@@ -342,10 +393,15 @@ export function createVoucherSubmitHandler(options) {
         ...advancedSettings,
       };
 
+      const defaultNarration = "Created by Ctrlbooks";
+
       const command = {
         type: "CREATE_VOUCHER",
         payload: isJournalStyleVoucher
-          ? journalPayload
+          ? {
+              ...journalPayload,
+              narration: values.narration || defaultNarration, // 👈 Default narration
+            }
           : {
               voucherType,
               partyLedger: isContra ? "" : submittedPartyName || "",
@@ -379,7 +435,10 @@ export function createVoucherSubmitHandler(options) {
               taxes: Number(ledgerTotals.taxes.toFixed(2)),
               otherLedgerAmount: Number(ledgerTotals.otherLedgers.toFixed(2)),
               grandTotal: Number(ledgerTotals.grandTotal.toFixed(2)),
-              narration: values.narration || "",
+
+              // 👇 Yahan default narration set karo
+              narration: values.narration?.trim() || defaultNarration,
+
               referenceNumber: values.referenceNumber || "",
               referenceDate: values.referenceDate || "",
               orderType: values.orderType || "",
@@ -411,10 +470,10 @@ export function createVoucherSubmitHandler(options) {
 
       const commandResponse = isReceiptDeliveryNote
         ? await withTimeout(
-          postCompanyCommand(accessToken, requestCompanyId, command),
-          30000,
-          "Voucher submission timed out. Check the voucher list before trying again.",
-        )
+            postCompanyCommand(accessToken, requestCompanyId, command),
+            30000,
+            "Voucher submission timed out. Check the voucher list before trying again.",
+          )
         : await postCompanyCommand(accessToken, requestCompanyId, command);
 
       setShowSuccessAnimation(true);
@@ -438,10 +497,10 @@ export function createVoucherSubmitHandler(options) {
 
           const statusResponse = isReceiptDeliveryNote
             ? await withTimeout(
-              fetchCommandStatus(accessToken, commandId),
-              5000,
-              "Timed out while checking voucher creation status.",
-            )
+                fetchCommandStatus(accessToken, commandId),
+                5000,
+                "Timed out while checking voucher creation status.",
+              )
             : await fetchCommandStatus(accessToken, commandId);
 
           latestStatusResponse = statusResponse;
@@ -482,7 +541,7 @@ export function createVoucherSubmitHandler(options) {
         );
         return;
       }
-      
+
       const successfulStatuses = [
         "completed",
         "complete",
@@ -495,27 +554,24 @@ export function createVoucherSubmitHandler(options) {
         commandId &&
         !successfulStatuses.includes(normalizedLatestStatus)
       ) {
-        setSubmitError(
-          {
-            title: "Voucher Status Not Confirmed",
-            message: `The voucher command was submitted, but creation was not confirmed${latestStatus ? ` (latest status: ${latestStatus})` : ""}.`,
-            reason:
-              "The command status did not reach a recognized successful or failed state before status checking ended.",
-            action:
-              "Check the voucher list before retrying. Do not submit the same voucher again until you confirm whether it was created.",
-            voucherDetails: {
-              voucherType,
-              voucherNumber: values.voucherNumber || "",
-              party: submittedPartyName || "",
-              date: values.date || "",
-              company: requestCompanyId || "",
-            },
-            technicalDetails: `Command ID: ${commandId}. Latest reported status: ${latestStatus || "No status returned"}.`,
+        setSubmitError({
+          title: "Voucher Status Not Confirmed",
+          message: `The voucher command was submitted, but creation was not confirmed${latestStatus ? ` (latest status: ${latestStatus})` : ""}.`,
+          reason:
+            "The command status did not reach a recognized successful or failed state before status checking ended.",
+          action:
+            "Check the voucher list before retrying. Do not submit the same voucher again until you confirm whether it was created.",
+          voucherDetails: {
+            voucherType,
+            voucherNumber: values.voucherNumber || "",
+            party: submittedPartyName || "",
+            date: values.date || "",
+            company: requestCompanyId || "",
           },
-        );
+          technicalDetails: `Command ID: ${commandId}. Latest reported status: ${latestStatus || "No status returned"}.`,
+        });
         return;
       }
-
     } catch (error) {
       setSubmitError(
         getCommandFailureDetails(
