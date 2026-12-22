@@ -429,7 +429,8 @@ export function DocumentVoucherPage({
       ? typeof submitError === "string"
         ? submitError
         : submitError.message ||
-          "Unable to create voucher."
+
+        "Unable to create voucher."
       : "Voucher saved in CtrlBooks. It will sync to Tally when online."
   }
   isError={Boolean(submitError)}

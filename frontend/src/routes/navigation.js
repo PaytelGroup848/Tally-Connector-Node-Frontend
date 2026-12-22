@@ -1,16 +1,12 @@
 import {
   BarChart3,
   BookOpen,
-  Building2,
-  ClipboardList,
-  DatabaseBackup,
   FileText,
   HandCoins,
   LayoutDashboard,
   List,
   Package,
   Plus,
-  RefreshCw,
   Search,
   Building,
   ShoppingCart,
@@ -31,14 +27,14 @@ export const navItems = [
 
   [BarChart3, "Reports", true, false, "reports"],
   // [ClipboardList, "My Entries", true, false, "my-entries"],
-  [FileText, "Vouchers", false, false, "vouchers"],
-  [BookOpen, "Ledgers", false, false, "my-ledgers"],
+  [FileText, "All Vouchers", false, false, "vouchers"],
+  [BookOpen, "All Ledgers", false, false, "my-ledgers"],
   // [Settings, 'Configurations', false, false, 'configurations'],
-  [Search, "GST Search", false, "NEW", "gst-search"],
-  [FileText, "My Eway Bill", false, false, "my-eway-bill"],
-  [DatabaseBackup, "Data Backup", false, false, "data-backup"],
-  [RefreshCw, "Sync Dashboard", false, false, "dashboard/sync-errors"],
-  [List, "All Entries", false, false, "all-entries"],
+  [Search, "GST Search", false, false, "gst-search"],
+  [FileText, "My Eway Bill", false, "NEW", "my-eway-bill"],
+  // [DatabaseBackup, "Data Backup", false, false, "data-backup"],
+  // [RefreshCw, "Sync Dashboard", false, false, "dashboard/sync-errors"],
+  [List, "All Entries", false, "NEW", "all-entries"],
 ];
 
 export const submenuItems = {
