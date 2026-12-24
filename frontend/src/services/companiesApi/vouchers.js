@@ -1,5 +1,5 @@
 import { request } from "./client";
-const API_BASE_URL = "https://connector.cloudata.in/api";
+const API_BASE_URL = "http://localhost:5000/api";
 export function fetchCompanyVouchers(
   accessToken,
   companyId,
@@ -102,7 +102,7 @@ export async function deleteCompanyCommand(
   if (!commandId) throw new Error('Command ID not found')
 
   const response = await fetch(
-    `${"https://connector.cloudata.in/api"}/companies/${encodeURIComponent(companyId)}/commands/${encodeURIComponent(commandId)}`,
+    `${"http://localhost:5000/api"}/companies/${encodeURIComponent(companyId)}/commands/${encodeURIComponent(commandId)}`,
     {
       method: "DELETE",
       headers: {

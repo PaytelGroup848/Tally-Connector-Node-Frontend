@@ -58,6 +58,7 @@ import {
   Loader2,
   Search,
   FileDown,
+  Settings2,
 } from "lucide-react";
 
 import { FaWhatsapp } from "react-icons/fa";
@@ -66,6 +67,11 @@ import { fetchShareLink } from "../../services/voucherPreviewApi";
 
 import VoucherPreviewModal from "../../components/VoucherPreviewModal";
 import { Eye } from "lucide-react";
+import ReceivableReminderSettingsModal from "./ReceivableReminderSettingsModal";
+import {
+  fetchReceivablePartyReminderStatuses,
+  setReceivablePartyReminderEnabled,
+} from "../../services/receivableRemindersApi";
 
 const reports = {
   "/sales": {
@@ -490,7 +496,6 @@ function ReportTable({
               gridTemplateColumns: gridColumns,
             }}
           >
-            
             {columns.map((column) => (
               <b
                 key={column}
@@ -752,6 +757,16 @@ function ReceivablesReport({ config, query, setQuery, companyId }) {
 
   const [sendingReminderId, setSendingReminderId] = useState(null);
 
+  const [reminderSettingsOpen, setReminderSettingsOpen] = useState(false);
+
+  const [reminderStatuses, setReminderStatuses] = useState({});
+
+  const [reminderStatusLoading, setReminderStatusLoading] = useState(false);
+
+  const [updatingPartyReminderId, setUpdatingPartyReminderId] = useState(null);
+
+  const [reminderRefreshVersion, setReminderRefreshVersion] = useState(0);
+
   const [reminderTemplate, setReminderTemplate] = useState(
     "Dear {customerName}, your outstanding balance of ₹{outstandingAmount} is pending. Kindly clear it at the earliest. Thank you - {companyName}",
   );
@@ -761,12 +776,9 @@ function ReceivablesReport({ config, query, setQuery, companyId }) {
 
     const fetchTemplate = async () => {
       try {
-        const res = await fetch(
-          `https://connector.cloudata.in/api/reminder-template`,
-          {
-            headers: { Authorization: `Bearer ${accessToken}` }, // <-- fix
-          },
-        );
+        const res = await fetch(`http://localhost:5000/api/reminder-template`, {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
         const json = await res.json();
         if (json?.data?.message) {
           setReminderTemplate(json.data.message);
@@ -918,7 +930,49 @@ function ReceivablesReport({ config, query, setQuery, companyId }) {
     fetchRecords,
     extractRecords,
     entityLabel,
+    reminderRefreshVersion,
   ]);
+
+  useEffect(() => {
+    if (isSupplierReport || !accessToken || !companyId) {
+      setReminderStatuses({});
+      setReminderStatusLoading(false);
+      return undefined;
+    }
+
+    const partyIds = customerRecords
+      .map((customer) => customer?._id || customer?.id)
+      .filter(Boolean);
+    if (!partyIds.length) {
+      setReminderStatuses({});
+      setReminderStatusLoading(false);
+      return undefined;
+    }
+
+    let isMounted = true;
+    setReminderStatusLoading(true);
+    fetchReceivablePartyReminderStatuses(companyId, accessToken, partyIds)
+      .then((result) => {
+        if (!isMounted) return;
+        setReminderStatuses(
+          Object.fromEntries(
+            (result?.items || []).map((item) => [item.partyId, item]),
+          ),
+        );
+      })
+      .catch((error) => {
+        if (isMounted) {
+          setErrorMessage(error.message || "Unable to load reminder statuses.");
+        }
+      })
+      .finally(() => {
+        if (isMounted) setReminderStatusLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [accessToken, companyId, customerRecords, isSupplierReport]);
 
   const headerTabs = [
     "Detailed Summary",
@@ -1103,7 +1157,6 @@ function ReceivablesReport({ config, query, setQuery, companyId }) {
       return;
     }
 
-    // template state already fetched via GET /reminder-template on page load
     const message = reminderTemplate
       .replace("{customerName}", customer?.name || "Customer")
       .replace("{outstandingAmount}", customer?.closingBalance)
@@ -1113,42 +1166,6 @@ function ReceivablesReport({ config, query, setQuery, companyId }) {
     const whatsappUrl = `https://wa.me/91${phone}?text=${encodedMessage}`;
 
     window.open(whatsappUrl, "_blank");
-  };
-
-  const handleEmailReminder = async (customer) => {
-    if (!customer?.email) {
-      alert("No email found for this customer");
-      return;
-    }
-
-    const customerId = customer._id;
-    setSendingReminderId(customerId);
-
-    try {
-      const res = await fetch(
-        `https://connector.cloudata.in/api/companies/${companyId}/reminders/email`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${accessToken}`,
-          },
-          body: JSON.stringify({
-            partyId: customer._id,
-            partyType: isSupplierReport ? "SUPPLIER" : "CUSTOMER",
-          }),
-        },
-      );
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.message || "Failed to send reminder");
-
-      setSentMessage(`Reminder emailed to ${customer.name}`);
-      setTimeout(() => setSentMessage(""), 2000);
-    } catch (err) {
-      setErrorMessage(err.message);
-    } finally {
-      setSendingReminderId(null);
-    }
   };
 
   const handleMarkPaid = (customer) => {
@@ -1161,95 +1178,130 @@ function ReceivablesReport({ config, query, setQuery, companyId }) {
     }, 2000);
   };
 
-  const handleBulkReminder = () => {
-    setSentMessage("Bulk reminders queued successfully");
+  const handlePartyReminderToggle = async (customer) => {
+    const partyId = customer?._id || customer?.id;
+    const currentStatus = reminderStatuses[partyId];
+    if (!partyId || !currentStatus || currentStatus.optedOut) return;
 
-    setTimeout(() => {
-      setSentMessage("");
-    }, 2000);
+    const enabled = currentStatus.enabled === false;
+    setUpdatingPartyReminderId(partyId);
+    setErrorMessage("");
+    try {
+      await setReceivablePartyReminderEnabled(
+        companyId,
+        accessToken,
+        partyId,
+        enabled,
+      );
+      setReminderRefreshVersion((version) => version + 1);
+    } catch (error) {
+      setErrorMessage(
+        error.message || "Unable to update this reminder preference.",
+      );
+    } finally {
+      setUpdatingPartyReminderId(null);
+    }
   };
 
-  const displayRows = customerRecords.map((customer, index) => ({
-    customer,
+  const displayRows = customerRecords.map((customer, index) => {
+    const partyId = customer?._id || customer?.id;
+    const reminderState = reminderStatuses[partyId];
+    const reminderStatusLabel =
+      reminderStatusLoading && !reminderState
+        ? "Checking..."
+        : reminderState?.status === "ACTIVE"
+          ? "Active"
+          : reminderState?.status === "STOPPED"
+            ? "Stopped"
+            : reminderState?.status === "NOT_ELIGIBLE"
+              ? "Not Eligible"
+              : "Unavailable";
 
-    number: (currentPage - 1) * pageSize + index + 1,
+    return {
+      customer,
+      partyId,
+      reminderState,
+      reminderStatusLabel,
 
-    name:
-      customer?.name ||
-      customer?.customerName ||
-      customer?.partyName ||
-      customer?.party_name ||
-      customer?.ledgerName ||
-      customer?.ledger_name ||
-      `Customer ${index + 1}`,
+      number: (currentPage - 1) * pageSize + index + 1,
 
-    action: (
-      <div
-        key={customer?.id || customer?._id || index}
-        className="
+      name:
+        customer?.name ||
+        customer?.customerName ||
+        customer?.partyName ||
+        customer?.party_name ||
+        customer?.ledgerName ||
+        customer?.ledger_name ||
+        `Customer ${index + 1}`,
+
+      action: (
+        <div
+          key={customer?.id || customer?._id || index}
+          className="
               flex
               items-center
               gap-2
               whitespace-nowrap
             "
-      >
-        <button
-          type="button"
-          onClick={() => handleReminder(customer)}
-          className=" text-lg
+        >
+          <button
+            type="button"
+            onClick={() => handleReminder(customer)}
+            className=" text-lg
                 flex
                 items-center
                 justify-center
                 text-[#208d12]
                 transition
-                hover:text-[#189907]
+                hover:text-[#189907] 
               "
-          title="Send reminder"
-          aria-label="Send reminder"
-        >
-          <FaWhatsapp />
-        </button>
+            title="Send reminder"
+            aria-label="Send reminder"
+          >
+            <FaWhatsapp /> <span className="text-sm ml-1">Send</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => handleEmailReminder(customer)}
-          disabled={sendingReminderId === customer._id}
-          className="
-        flex
-        h-[23px]
-        min-w-[125px]
-        items-center
-        justify-center
-        gap-1
-        rounded-[4px]
-        border
-        border-[#43bd45]
-        bg-white
-        px-3
-        text-[11px]
-        font-medium
-        text-[#222]
-        transition
-        hover:bg-[#effaf0]
-        disabled:cursor-not-allowed
-        disabled:opacity-60
-      "
-        >
-          {sendingReminderId === customer._id ? (
+          {!isSupplierReport && partyId && (
             <>
-              <Loader2 size={13} strokeWidth={2} className="animate-spin" />
-              <span>Sending...</span>
-            </>
-          ) : (
-            <>
-              <Bell size={13} strokeWidth={2} />
-              <span>Send Reminder</span>
+              <span
+                className={`rounded-full px-2 py-1 text-[10px] font-semibold ${
+                  reminderState?.status === "ACTIVE"
+                    ? "bg-emerald-50 text-emerald-700"
+                    : reminderState?.status === "STOPPED"
+                      ? "bg-slate-100 text-slate-600"
+                      : reminderState?.status === "NOT_ELIGIBLE"
+                        ? "bg-amber-50 text-amber-700"
+                        : "bg-slate-50 text-slate-500"
+                }`}
+              >
+                {reminderStatusLabel}
+              </span>
+              {!reminderState?.optedOut && (
+                <button
+                  type="button"
+                  onClick={() => handlePartyReminderToggle(customer)}
+                  disabled={
+                    !reminderState ||
+                    reminderStatusLoading ||
+                    updatingPartyReminderId === partyId
+                  }
+                  className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {updatingPartyReminderId === partyId ? (
+                    <Loader2 size={13} className="animate-spin" />
+                  ) : reminderState?.enabled === false ? (
+                    "Start Reminder"
+                  ) : (
+                    "Stop Reminder"
+                  )}
+                </button>
+              )}
             </>
           )}
-        </button>
-      </div>
-    ),
-  }));
+        </div>
+      ),
+    };
+  });
 
   return (
     <div className="min-h-[calc(100vh-60px)] bg-[#eef3f8] text-slate-900">
@@ -1289,9 +1341,21 @@ function ReceivablesReport({ config, query, setQuery, companyId }) {
             </label>
           </div>
 
-          <span className="text-xs text-slate-500">
-            Page {currentPage} · {pageSize} per page
-          </span>
+          <div className="flex flex-wrap items-center gap-3 sm:justify-end">
+            {!isSupplierReport && (
+              <button
+                type="button"
+                onClick={() => setReminderSettingsOpen(true)}
+                className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 transition hover:border-emerald-300 hover:bg-emerald-100"
+              >
+                <Settings2 size={16} />
+                Reminder Settings
+              </button>
+            )}
+            <span className="text-xs text-slate-500">
+              Page {currentPage} · {pageSize} per page
+            </span>
+          </div>
         </div>
 
         {sentMessage && (
@@ -1400,6 +1464,15 @@ function ReceivablesReport({ config, query, setQuery, companyId }) {
           )}
         </div>
       </section>
+      {!isSupplierReport && (
+        <ReceivableReminderSettingsModal
+          isOpen={reminderSettingsOpen}
+          onClose={() => setReminderSettingsOpen(false)}
+          companyId={companyId}
+          accessToken={accessToken}
+          onUpdated={() => setReminderRefreshVersion((version) => version + 1)}
+        />
+      )}
     </div>
   );
 }
