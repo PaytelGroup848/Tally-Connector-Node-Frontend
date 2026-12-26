@@ -1,7 +1,7 @@
 const API_BASE_URL = (
   import.meta.env.VITE_API_URL ||
   import.meta.env.BaseUrl ||
-  "http://localhost:5000/api"
+  "https://connector.cloudata.in/api"
 ).replace(/\/$/, "");
 
 export function getCompanyLogoUrl(response) {
@@ -202,7 +202,7 @@ export async function updateTallyBankLedger(
   updates,
 ) {
   const API_BASE_URL = (
-    import.meta.env.VITE_API_URL || "http://localhost:5000/api"
+    import.meta.env.VITE_API_URL || "https://connector.cloudata.in/api"
   ).replace(/\/$/, "");
 
   const response = await fetch(

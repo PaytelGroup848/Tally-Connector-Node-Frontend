@@ -196,7 +196,7 @@ function ReceivableReminderSettingsModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="receivable-reminder-settings-title"
-        className="relative max-h-[94vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
+        className="relative max-h-[94vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
       >
         <header className="sticky top-0 z-10 flex items-start justify-between border-b border-slate-100 bg-white px-5 py-4 sm:px-7">
           <div>

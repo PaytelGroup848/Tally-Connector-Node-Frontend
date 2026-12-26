@@ -790,9 +790,12 @@ function ReceivablesReport({ config, query, setQuery, companyId }) {
 
     const fetchTemplate = async () => {
       try {
-        const res = await fetch(`http://localhost:5000/api/reminder-template`, {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        });
+        const res = await fetch(
+          `https://connector.cloudata.in/api/reminder-template`,
+          {
+            headers: { Authorization: `Bearer ${accessToken}` },
+          },
+        );
         const json = await res.json();
         if (json?.data?.message) {
           setReminderTemplate(json.data.message);

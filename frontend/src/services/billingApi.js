@@ -1,7 +1,7 @@
 import useAuthStore from "../store/authStore";
 
 const API_BASE =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+  import.meta.env.VITE_API_BASE_URL || "https://connector.cloudata.in/api";
 
 const authHeaders = () => {
   const token = useAuthStore.getState().accessToken;
