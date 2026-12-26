@@ -118,10 +118,10 @@ function OverviewSection() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-lg font-bold text-slate-900">Wallet Overview</h2>
-          <p className="text-sm text-slate-500">
+          {/* <p className="text-sm text-slate-500">
             {overview.company?.name || "Wallet"} · 1 Coin = ₹
             {overview.conversionRate ?? 1}
-          </p>
+          </p> */}
         </div>
         <button
           type="button"
@@ -663,7 +663,7 @@ export default function WalletPage() {
         <div>
           <h1 className="text-xl font-bold text-slate-900">Wallet</h1>
           <p className="text-sm text-slate-500">
-            Manage your coins, top-ups and payment history.
+            Manage your coins, top-ups and payment history. 1 Coin = ₹ 1
           </p>
         </div>
       </header>
