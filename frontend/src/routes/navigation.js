@@ -25,7 +25,6 @@ export const navItems = [
   [ShoppingCart, "Purchase", true, false, "purchase"],
   [WalletCards, "Cash & Bank", true, false, "cash-bank"],
   [HandCoins, "Collect Payments", false, false, "collect-payments"],
-  [Wallet, "Wallet", false, false, "dashboard/wallet"],
 
   [BarChart3, "Reports", true, false, "reports"],
   // [ClipboardList, "My Entries", true, false, "my-entries"],
@@ -37,6 +36,7 @@ export const navItems = [
   // [DatabaseBackup, "Data Backup", false, false, "data-backup"],
   // [RefreshCw, "Sync Dashboard", false, false, "dashboard/sync-errors"],
   [List, "All Entries", false, "NEW", "all-entries"],
+  [Wallet, "Wallet", false, false, "dashboard/wallet"],
 ];
 
 export const submenuItems = {

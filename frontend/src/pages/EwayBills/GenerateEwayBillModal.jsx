@@ -11,6 +11,7 @@ import {
   Plus,
   Trash2,
   Truck,
+  Wallet,
   X,
 } from "lucide-react";
 import useAuthStore from "../../store/authStore";
@@ -110,6 +111,12 @@ const toNICDate = (value) => {
 
 const VOUCHERS_PAGE_SIZE = 20;
 
+const navigateTo = (path) => {
+  if (window.location.pathname === path) return;
+  window.history.pushState({}, "", path);
+  window.dispatchEvent(new PopStateEvent("popstate"));
+};
+
 const ITEM_OPTION_KEYS = [
   "itemName",
   "item_name",
@@ -201,6 +208,7 @@ export default function GenerateEwayBillModal({
   const voucherQueryRef = useRef("");
   const bodyRef = useRef(null);
   const [error, setError] = useState("");
+  const [errorCode, setErrorCode] = useState(null);
   const [generateEinvoice, setGenerateEinvoice] = useState(false);
   const [result, setResult] = useState(null);
 
@@ -593,6 +601,7 @@ export default function GenerateEwayBillModal({
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
+    setErrorCode(null);
 
     if (!companyId) {
       showError("Please select a company first.");
@@ -702,6 +711,7 @@ export default function GenerateEwayBillModal({
       onClose();
     } catch (err) {
       const message = err?.message || "Failed to generate E-Way Bill.";
+      setErrorCode(err?.code || null);
       showError(message);
       onError?.(message);
     }
@@ -829,7 +839,23 @@ export default function GenerateEwayBillModal({
               className="flex items-start gap-2 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
             >
               <AlertCircle size={16} className="mt-0.5 shrink-0" />
-              <span>{error}</span>
+              <div className="flex-1">
+                <span>{error}</span>
+                {errorCode === "INSUFFICIENT_WALLET_BALANCE" && (
+                  <div className="mt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        navigateTo("/dashboard/wallet");
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                    >
+                      <Wallet size={14} /> Top Up Wallet
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

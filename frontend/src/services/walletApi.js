@@ -131,20 +131,3 @@ export async function fetchWalletTransactionDetails(accessToken, id) {
   const payload = await parseResponse(res, "Failed to fetch transaction details");
   return payload?.data || null;
 }
-
-/**
- * Company payment QR image (served by the backend) as an object URL.
- * The endpoint is authenticated, so it is fetched as a blob.
- */
-export async function fetchPaymentQrObjectUrl(accessToken) {
-  const res = await fetch(`${API_BASE_URL}/wallet/payment-qr`, {
-    headers: authHeaders(accessToken),
-  });
-
-  if (!res.ok) {
-    throw new Error("Failed to load payment QR code");
-  }
-
-  const blob = await res.blob();
-  return URL.createObjectURL(blob);
-}

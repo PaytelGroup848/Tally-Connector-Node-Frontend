@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useEwayBills } from "../../hooks/useEwayBill";
+import { useWalletBalance } from "../../hooks/useWallet";
 import {
   extractEwayBills,
   extractEwayBillTotal,
 } from "../../services/ewayBillApi";
-import { Plus, Search, Eye, Settings } from "lucide-react";
+import { Plus, Search, Eye, Settings, Wallet } from "lucide-react";
 import StatusToast from "../../components/receipt/StatusToast";
 import GenerateEwayBillModal from "./GenerateEwayBillModal";
 import ManageEwayBillModal from "./ManageEwayBillModal";
@@ -53,13 +54,17 @@ export default function EwayBillPage({ companyId }) {
     search,
   );
 
+  const { data: wallet } = useWalletBalance();
+  const walletCoins = wallet?.coins ?? 0;
+  const isWalletEmpty = walletCoins <= 0;
+
   const bills = extractEwayBills(data);
   const total = extractEwayBillTotal(data, bills.length);
   const totalPages = Math.ceil(total / limit) || 1;
 
   const handleSearchChange = (e) => {
     setSearch(e.target.value);
-    setPage(1); // Search change par page 1 par jao
+    setPage(1); // Reset page to 1 on search change
   };
 
   const notify = (message, isError = false) => setToast({ message, isError });
@@ -82,19 +87,40 @@ export default function EwayBillPage({ companyId }) {
               Manage all your generated e-way bills here.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-right leading-tight shadow-sm">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  Wallet
+                </p>
+                <p className="text-sm font-bold text-slate-900">
+                  ₹{walletCoins.toLocaleString("en-IN")}
+                </p>
+              </div>
+              <div className="h-6 w-px bg-slate-200" />
+              <p className="text-[10px] text-slate-400">1 Coin = ₹1</p>
+            </div>
             <button
               onClick={() => navigateTo("/my-eway-bill/settings")}
               className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
             >
               <Settings size={16} /> NIC Settings
             </button>
-            <button
-              onClick={() => setIsGenerateOpen(true)}
-              className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
-            >
-              <Plus size={16} /> Generate E-Way Bill
-            </button>
+            {isWalletEmpty ? (
+              <button
+                onClick={() => navigateTo("/dashboard/wallet")}
+                className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
+              >
+                <Wallet size={16} /> Top Up Wallet
+              </button>
+            ) : (
+              <button
+                onClick={() => setIsGenerateOpen(true)}
+                className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
+              >
+                <Plus size={16} /> Generate E-Way Bill
+              </button>
+            )}
           </div>
         </div>
 

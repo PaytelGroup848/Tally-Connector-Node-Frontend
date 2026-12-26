@@ -507,7 +507,7 @@ function ReceivableReminderSettingsModal({
                 )}
               </div>
 
-              <div className="flex flex-col gap-2 rounded-xl border border-slate-200 p-4 sm:flex-row sm:items-end">
+              {/* <div className="flex flex-col gap-2 rounded-xl border border-slate-200 p-4 sm:flex-row sm:items-end">
                 <label className="flex-1 space-y-1.5 text-sm font-medium text-slate-700">
                   Send a controlled test message
                   <input
@@ -531,7 +531,7 @@ function ReceivableReminderSettingsModal({
                   )}
                   Test AiSensy
                 </button>
-              </div>
+              </div> */}
             </>
           )}
 

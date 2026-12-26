@@ -1,14 +1,7 @@
-import { useEffect, useState } from "react";
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import useAuthStore from "../store/authStore";
 import {
   createTopupRequest,
-  fetchPaymentQrObjectUrl,
   fetchTopupRequests,
   fetchWalletOverview,
   fetchWalletPricing,
@@ -23,6 +16,32 @@ export function useWalletOverview() {
     queryKey: ["walletOverview"],
     queryFn: () => fetchWalletOverview(accessToken),
     enabled: !!accessToken,
+  });
+}
+
+/**
+ * Reusable wallet balance query shared by Collect Payments, My E-Way Bill and
+ * the Wallet page. Reuses the single ["walletOverview"] cache entry so every
+ * module reads the same backend-computed balance and stays in sync after any
+ * debit / top-up / refund / adjustment invalidation.
+ */
+export function useWalletBalance() {
+  const accessToken = useAuthStore((state) => state.accessToken);
+
+  return useQuery({
+    queryKey: ["walletOverview"],
+    queryFn: () => fetchWalletOverview(accessToken),
+    enabled: !!accessToken,
+    select: (overview) => {
+      const coins = Number(overview?.balanceCoins) || 0;
+      return {
+        coins,
+        balance: coins,
+        currency: "INR",
+        balanceINR: Number(overview?.balanceINR) || coins,
+        isSufficient: coins > 0,
+      };
+    },
   });
 }
 
@@ -84,46 +103,3 @@ export function useCreateTopupRequest() {
   });
 }
 
-/**
- * Loads the authenticated payment QR image as an object URL and revokes it on
- * unmount to avoid leaking blob URLs.
- */
-export function usePaymentQr() {
-  const accessToken = useAuthStore((state) => state.accessToken);
-  const [qrUrl, setQrUrl] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (!accessToken) return undefined;
-
-    let isMounted = true;
-    let objectUrl = "";
-
-    setIsLoading(true);
-    setError("");
-
-    fetchPaymentQrObjectUrl(accessToken)
-      .then((url) => {
-        if (!isMounted) {
-          URL.revokeObjectURL(url);
-          return;
-        }
-        objectUrl = url;
-        setQrUrl(url);
-      })
-      .catch((err) => {
-        if (isMounted) setError(err?.message || "Failed to load QR code");
-      })
-      .finally(() => {
-        if (isMounted) setIsLoading(false);
-      });
-
-    return () => {
-      isMounted = false;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [accessToken]);
-
-  return { qrUrl, isLoading, error };
-}

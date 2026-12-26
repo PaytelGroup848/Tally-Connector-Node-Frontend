@@ -59,6 +59,7 @@ import {
   Search,
   FileDown,
   Settings2,
+  Wallet,
 } from "lucide-react";
 
 import { FaWhatsapp } from "react-icons/fa";
@@ -72,6 +73,13 @@ import {
   fetchReceivablePartyReminderStatuses,
   setReceivablePartyReminderEnabled,
 } from "../../services/receivableRemindersApi";
+import { useWalletBalance } from "../../hooks/useWallet";
+
+const navigateTo = (path) => {
+  if (window.location.pathname === path) return;
+  window.history.pushState({}, "", path);
+  window.dispatchEvent(new PopStateEvent("popstate"));
+};
 
 const reports = {
   "/sales": {
@@ -731,6 +739,12 @@ function ReceivablesReport({ config, query, setQuery, companyId }) {
 
   const accessToken = useAuthStore((state) => state.accessToken);
 
+  const { data: wallet } = useWalletBalance();
+
+  const walletCoins = wallet?.coins ?? 0;
+
+  const isWalletEmpty = walletCoins <= 0;
+
   const [selectedTab, setSelectedTab] = useState("Detailed Summary");
 
   const [onAccount, setOnAccount] = useState(true);
@@ -772,7 +786,7 @@ function ReceivablesReport({ config, query, setQuery, companyId }) {
   );
 
   useEffect(() => {
-    if (!accessToken) return; // guard add karo
+    if (!accessToken) return; // Guard clause
 
     const fetchTemplate = async () => {
       try {
@@ -1343,15 +1357,40 @@ function ReceivablesReport({ config, query, setQuery, companyId }) {
 
           <div className="flex flex-wrap items-center gap-3 sm:justify-end">
             {!isSupplierReport && (
-              <button
-                type="button"
-                onClick={() => setReminderSettingsOpen(true)}
-                className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 transition hover:border-emerald-300 hover:bg-emerald-100"
-              >
-                <Settings2 size={16} />
-                Reminder Settings
-              </button>
+              <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-right leading-tight shadow-sm">
+                <div className="text-left">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Wallet
+                  </p>
+                  <p className="text-sm font-bold text-slate-900">
+                    ₹{walletCoins.toLocaleString("en-IN")}
+                  </p>
+                </div>
+                <div className="h-6 w-px bg-slate-200" />
+                <p className="text-[10px] text-slate-400">1 Coin = ₹1</p>
+              </div>
             )}
+
+            {!isSupplierReport &&
+              (isWalletEmpty ? (
+                <button
+                  type="button"
+                  onClick={() => navigateTo("/dashboard/wallet")}
+                  className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                >
+                  <Wallet size={16} />
+                  Top Up Wallet
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setReminderSettingsOpen(true)}
+                  className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 transition hover:border-emerald-300 hover:bg-emerald-100"
+                >
+                  <Settings2 size={16} />
+                  Reminder Settings
+                </button>
+              ))}
             <span className="text-xs text-slate-500">
               Page {currentPage} · {pageSize} per page
             </span>

@@ -16,7 +16,6 @@ import Pagination from "../components/Pagination";
 import StatusToast from "../components/receipt/StatusToast";
 import {
   useCreateTopupRequest,
-  usePaymentQr,
   useTopupRequests,
   useWalletOverview,
   useWalletPricing,
@@ -52,11 +51,9 @@ function formatDateTime(value) {
   }
 }
 
-const formatCoins = (value) =>
-  `${Number(value || 0).toLocaleString("en-IN")}`;
+const formatCoins = (value) => `${Number(value || 0).toLocaleString("en-IN")}`;
 
-const formatINR = (value) =>
-  `₹${Number(value || 0).toLocaleString("en-IN")}`;
+const formatINR = (value) => `₹${Number(value || 0).toLocaleString("en-IN")}`;
 
 const REQUEST_STATUS_STYLES = {
   PENDING: "bg-amber-50 text-amber-700 border-amber-200",
@@ -132,7 +129,9 @@ function OverviewSection() {
           disabled={isFetching}
           className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 disabled:opacity-50"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} />
+          <RefreshCw
+            className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`}
+          />
           Refresh
         </button>
       </div>
@@ -176,24 +175,21 @@ function OverviewSection() {
 function TopUpSection({ onToast }) {
   const { data: overview } = useWalletOverview();
   const { data: pricing } = useWalletPricing();
-  const { qrUrl, isLoading: qrLoading, error: qrError } = usePaymentQr();
   const createTopup = useCreateTopupRequest();
 
   const [amount, setAmount] = useState("");
   const [utrNumber, setUtrNumber] = useState("");
   const [paymentNote, setPaymentNote] = useState("");
 
-  const conversionRate = pricing?.conversionRate ?? overview?.conversionRate ?? 1;
+  const conversionRate =
+    pricing?.conversionRate ?? overview?.conversionRate ?? 1;
   const minTopup = pricing?.minTopupINR ?? overview?.minTopupINR ?? 100;
-  const companyName =
-    overview?.company?.name || "Paytel Financial Technology Pvt. Ltd.";
+  const companyName = "PAYTEL FINANCIAL TECHNOLOGIES PVT. LTD.";
 
   const numericAmount = Number(amount);
   const isValidAmount =
     Number.isFinite(numericAmount) && numericAmount >= minTopup;
-  const coins = isValidAmount
-    ? Math.floor(numericAmount * conversionRate)
-    : 0;
+  const coins = isValidAmount ? Math.floor(numericAmount * conversionRate) : 0;
 
   const canSubmit =
     isValidAmount &&
@@ -247,21 +243,20 @@ function TopUpSection({ onToast }) {
             {companyName}
           </p>
 
-          {qrLoading ? (
-            <div className="flex h-52 w-52 items-center justify-center text-slate-400">
-              <Loader2 className="h-6 w-6 animate-spin" />
-            </div>
-          ) : qrError ? (
-            <div className="flex h-52 w-52 items-center justify-center rounded-lg border border-dashed border-red-200 bg-white text-center text-xs text-red-500">
-              {qrError}
-            </div>
-          ) : (
-            <img
-              src={qrUrl}
-              alt="Wallet top-up payment QR code"
-              className="h-52 w-52 rounded-lg border border-slate-200 bg-white object-contain p-2"
-            />
-          )}
+          <img
+            src="/QR-CODE.jpeg"
+            alt="Wallet top-up payment QR code"
+            className="h-52 w-52 rounded-lg border border-slate-200 bg-white object-contain p-2"
+          />
+
+          <div className="w-full rounded-lg border border-slate-200 bg-white px-4 py-3">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              UPI ID
+            </p>
+            <p className="mt-0.5 break-all text-sm font-semibold text-slate-900">
+              yespay.bizsbiz26748@yesbankltd
+            </p>
+          </div>
 
           <p className="text-center text-xs text-slate-500">
             Scan with any UPI app to pay the exact amount entered on the right.
@@ -310,7 +305,9 @@ function TopUpSection({ onToast }) {
             <input
               type="text"
               value={utrNumber}
-              onChange={(event) => setUtrNumber(event.target.value.toUpperCase())}
+              onChange={(event) =>
+                setUtrNumber(event.target.value.toUpperCase())
+              }
               placeholder="e.g. 123456789012"
               className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm uppercase tracking-wide text-slate-900 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
             />
@@ -356,15 +353,17 @@ function TransactionsSection() {
   const [page, setPage] = useState(1);
   const [type, setType] = useState("");
 
-  const { data, isLoading, isFetching, isError, refetch } = useWalletTransactions({
-    type,
-    page,
-    limit: PAGE_SIZE,
-  });
+  const { data, isLoading, isFetching, isError, refetch } =
+    useWalletTransactions({
+      type,
+      page,
+      limit: PAGE_SIZE,
+    });
 
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
-  const totalPages = data?.totalPages || Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const totalPages =
+    data?.totalPages || Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -513,13 +512,16 @@ function RequestsSection() {
 
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
-  const totalPages = data?.totalPages || Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const totalPages =
+    data?.totalPages || Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
         <div>
-          <h2 className="text-base font-bold text-slate-900">Payment Requests</h2>
+          <h2 className="text-base font-bold text-slate-900">
+            Payment Requests
+          </h2>
           <p className="text-xs text-slate-500">
             Track the status of your submitted top-up payments.
           </p>
@@ -591,7 +593,9 @@ function RequestsSection() {
                     {formatINR(request.amountINR)}
                   </td>
                   <td className="px-6 py-3 text-right text-slate-700">
-                    {formatCoins(request.approvedCoins || request.expectedCoins)}
+                    {formatCoins(
+                      request.approvedCoins || request.expectedCoins,
+                    )}
                   </td>
                   <td className="px-6 py-3 font-mono text-xs text-slate-600">
                     {request.utrNumber}
@@ -634,7 +638,11 @@ function RequestsSection() {
 
 export default function WalletPage() {
   const [activeTab, setActiveTab] = useState("overview");
-  const [toast, setToast] = useState({ visible: false, message: "", error: false });
+  const [toast, setToast] = useState({
+    visible: false,
+    message: "",
+    error: false,
+  });
 
   const showToast = (message, error = false) =>
     setToast({ visible: true, message, error });

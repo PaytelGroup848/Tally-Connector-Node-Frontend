@@ -62,6 +62,10 @@ export function useGenerateEwayBill(companyId) {
       // List ko refresh karo
       queryClient.invalidateQueries({ queryKey: ["ewayBills", companyId] });
     },
+    onSettled: () => {
+      // Wallet balance refresh karo (debit on success / reservation release on failure)
+      queryClient.invalidateQueries({ queryKey: ["walletOverview"] });
+    },
   });
 }
 

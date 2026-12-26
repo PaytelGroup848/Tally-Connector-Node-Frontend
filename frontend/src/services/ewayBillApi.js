@@ -123,8 +123,11 @@ export async function generateEwayBill(accessToken, companyId, payload) {
     },
   );
   if (!res.ok) {
-    const err = await res.json();
-    throw new Error(err.message || "Failed to generate e-way bill");
+    const err = await res.json().catch(() => ({}));
+    const error = new Error(err.message || "Failed to generate e-way bill");
+    error.code = err.code || null;
+    error.data = err.data || null;
+    throw error;
   }
   return res.json();
 }
