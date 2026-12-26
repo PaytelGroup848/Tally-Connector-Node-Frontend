@@ -33,6 +33,7 @@ import DataBackupPage from "../DataBackupPage";
 import VouchersPage from "../VouchersPage";
 import SyncErrorsPage from "../SyncErrorsPage";
 import AllEntriesPage from "../AllEntriesPage";
+import WalletPage from "../WalletPage";
 
 
 export default function PageRenderer({
@@ -90,6 +91,10 @@ export default function PageRenderer({
 
     if (flags.showAllEntriesPage) {
       return <AllEntriesPage companyId={getCompanyId(selectedCompany)} />;
+    }
+
+    if (flags.showWalletPage) {
+      return <WalletPage />;
     }
 
     if (flags.showAddNewPage) {

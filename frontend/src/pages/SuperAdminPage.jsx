@@ -3,10 +3,12 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import SuperAdminUsersPage from './SuperAdminUsersPage'
 import SuperAdminPlansPage from './SuperAdminPlansPage'
 import AllOrganisationsPage from './SuperAdminAllOrganisationsPage'
+import SuperAdminWalletManagementPage from './SuperAdminWalletManagementPage'
 import {
     Users,
     CreditCard,
     Building2,
+    Wallet,
     Menu,
     X,
 } from 'lucide-react'
@@ -57,6 +59,11 @@ const SuperAdminPage = () => {
             label: 'All Info / Invoices',
                 icon: Building2,
             path: '/super-admin/organisations',
+        },
+        {
+            label: 'Wallet Management',
+            icon: Wallet,
+            path: '/super-admin/wallet-management',
         },
     ]
 
@@ -331,6 +338,8 @@ const SuperAdminPage = () => {
                         <SuperAdminPlansPage />
                     ) : location.pathname === '/super-admin/organisations' ? (
                         <AllOrganisationsPage />
+                    ) : location.pathname === '/super-admin/wallet-management' ? (
+                        <SuperAdminWalletManagementPage />
                     ) : (
                         <Navigate
                             to="/super-admin/users"

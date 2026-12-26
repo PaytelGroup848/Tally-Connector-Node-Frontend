@@ -11,6 +11,7 @@ import {
   Building,
   ShoppingCart,
   Users,
+  Wallet,
   WalletCards,
 } from "lucide-react";
 
@@ -24,6 +25,7 @@ export const navItems = [
   [ShoppingCart, "Purchase", true, false, "purchase"],
   [WalletCards, "Cash & Bank", true, false, "cash-bank"],
   [HandCoins, "Collect Payments", false, false, "collect-payments"],
+  [Wallet, "Wallet", false, false, "dashboard/wallet"],
 
   [BarChart3, "Reports", true, false, "reports"],
   // [ClipboardList, "My Entries", true, false, "my-entries"],

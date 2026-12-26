@@ -98,6 +98,7 @@ export function getRouteFlags(path = '') {
     showMobileVersionPage: normalizedPath === '/mobile-version',
     showCompanyDetailsPage: normalizedPath.startsWith('/company-details/'),
     showSyncErrorsPage: normalizedPath === '/dashboard/sync-errors',
+    showWalletPage: normalizedPath === '/dashboard/wallet',
     showAllEntriesPage: normalizedPath === '/all-entries',
     
   }
