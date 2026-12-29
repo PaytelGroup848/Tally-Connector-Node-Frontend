@@ -31,9 +31,7 @@ export default function AppHeader({
   useEffect(() => {
     fetchInvoices({ page: 1, limit: 1 })
       .then((data) => {
-        setHasInvoices(
-          Number(data?.total || 0) > 0 || data?.items?.length > 0,
-        );
+        setHasInvoices(Number(data?.total || 0) > 0 || data?.items?.length > 0);
       })
       .catch(() => setHasInvoices(false));
   }, []);
@@ -129,6 +127,7 @@ export default function AppHeader({
           onToggleProfile={toggleProfileMenu}
           hasInvoices={hasInvoices}
           onProfileAction={handleProfileAction}
+          onNavigate={onNavigate}
         />
       </div>
 

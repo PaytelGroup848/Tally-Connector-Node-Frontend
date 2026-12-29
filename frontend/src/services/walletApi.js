@@ -98,10 +98,7 @@ export async function fetchTopupRequests(accessToken, filters = {}) {
   return normalizePagination(payload?.data, page, limit);
 }
 
-/**
- * Wallet transaction history (server-side paginated).
- * filters: { type?, service?, page?, limit? }
- */
+
 export async function fetchWalletTransactions(accessToken, filters = {}) {
   const { type, service, page = 1, limit = 10 } = filters;
   const params = new URLSearchParams();

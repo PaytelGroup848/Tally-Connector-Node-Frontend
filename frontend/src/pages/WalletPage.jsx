@@ -10,6 +10,7 @@ import {
   PlusCircle,
   ReceiptText,
   RefreshCw,
+  Search,
   Wallet as WalletIcon,
 } from "lucide-react";
 import Pagination from "../components/Pagination";
@@ -54,6 +55,32 @@ function formatDateTime(value) {
 const formatCoins = (value) => `${Number(value || 0).toLocaleString("en-IN")}`;
 
 const formatINR = (value) => `₹${Number(value || 0).toLocaleString("en-IN")}`;
+
+const formatINR2 = (value) =>
+  `₹${Number(value || 0).toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+
+const GST_RATE = 18;
+
+const roundHalfUp = (value) => Math.floor(value + 0.5);
+
+const computeGstBreakdown = (grossINR, gstRate = GST_RATE) => {
+  const grossPaise = Math.round(Number(grossINR) * 100);
+  if (!Number.isFinite(grossPaise) || grossPaise <= 0) return null;
+
+  const taxablePaise = Math.round(grossPaise / (1 + gstRate / 100));
+  const gstPaise = grossPaise - taxablePaise;
+  const coins = roundHalfUp(taxablePaise / 100);
+
+  return {
+    gross: grossPaise / 100,
+    taxable: taxablePaise / 100,
+    gst: gstPaise / 100,
+    coins,
+  };
+};
 
 const REQUEST_STATUS_STYLES = {
   PENDING: "bg-amber-50 text-amber-700 border-amber-200",
@@ -173,23 +200,21 @@ function OverviewSection() {
 }
 
 function TopUpSection({ onToast }) {
-  const { data: overview } = useWalletOverview();
-  const { data: pricing } = useWalletPricing();
   const createTopup = useCreateTopupRequest();
 
   const [amount, setAmount] = useState("");
   const [utrNumber, setUtrNumber] = useState("");
   const [paymentNote, setPaymentNote] = useState("");
 
-  const conversionRate =
-    pricing?.conversionRate ?? overview?.conversionRate ?? 1;
-  const minTopup = pricing?.minTopupINR ?? overview?.minTopupINR ?? 100;
+  const minTopup = 118;
   const companyName = "PAYTEL FINANCIAL TECHNOLOGIES PVT. LTD.";
 
   const numericAmount = Number(amount);
-  const isValidAmount =
-    Number.isFinite(numericAmount) && numericAmount >= minTopup;
-  const coins = isValidAmount ? Math.floor(numericAmount * conversionRate) : 0;
+  const hasAmountInput =
+    amount.trim() !== "" && Number.isFinite(numericAmount) && numericAmount > 0;
+  const isValidAmount = hasAmountInput && numericAmount >= minTopup;
+  const breakdown = hasAmountInput ? computeGstBreakdown(numericAmount) : null;
+  const coins = breakdown?.coins ?? 0;
 
   const canSubmit =
     isValidAmount &&
@@ -275,7 +300,7 @@ function TopUpSection({ onToast }) {
         <div className="mt-5 space-y-4">
           <label className="block">
             <span className="text-xs font-semibold text-slate-600">
-              Top-up Amount (INR)
+              Top-up Amount (INR, incl. GST)
             </span>
             <input
               type="number"
@@ -284,19 +309,62 @@ function TopUpSection({ onToast }) {
               inputMode="numeric"
               value={amount}
               onChange={(event) => setAmount(event.target.value)}
-              placeholder={`Minimum ₹${minTopup}`}
+              placeholder={`Minimum ₹${minTopup} (incl. GST)`}
               className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
             />
+            <span className="mt-1 block text-xs text-slate-400">
+              Amount is inclusive of {GST_RATE}% GST. Coins are credited on the
+              taxable value (excl. GST).
+            </span>
           </label>
 
-          <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3">
-            <span className="text-xs font-semibold text-emerald-700">
-              You will receive
-            </span>
-            <span className="text-lg font-bold text-emerald-700">
-              {formatCoins(coins)} Coins
-            </span>
-          </div>
+          {numericAmount > 0 && numericAmount < minTopup ? (
+            <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+              Minimum top-up amount is ₹{minTopup} (incl. GST).
+            </p>
+          ) : null}
+
+          {breakdown ? (
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                Payment Summary
+              </p>
+              <dl className="mt-2 space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <dt className="text-slate-600">Top-up Amount (incl. GST)</dt>
+                  <dd className="font-semibold text-slate-800">
+                    {formatINR2(breakdown.gross)}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <dt className="text-slate-600">GST @ {GST_RATE}%</dt>
+                  <dd className="font-semibold text-slate-800">
+                    {formatINR2(breakdown.gst)}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <dt className="text-slate-600">
+                    Taxable Value (Wallet Credit)
+                  </dt>
+                  <dd className="font-semibold text-slate-800">
+                    {formatINR2(breakdown.taxable)}
+                  </dd>
+                </div>
+                <div className="mt-1 flex items-center justify-between border-t border-emerald-200 pt-2">
+                  <dt className="text-xs font-semibold text-emerald-700">
+                    You will receive
+                  </dt>
+                  <dd className="text-lg font-bold text-emerald-700">
+                    {formatCoins(coins)} Coins
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          ) : (
+            <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-center text-xs text-slate-500">
+              Enter an amount to see the GST &amp; coin breakdown.
+            </div>
+          )}
 
           <label className="block">
             <span className="text-xs font-semibold text-slate-600">
@@ -352,10 +420,22 @@ function TopUpSection({ onToast }) {
 function TransactionsSection() {
   const [page, setPage] = useState(1);
   const [type, setType] = useState("");
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPage(1);
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [search]);
 
   const { data, isLoading, isFetching, isError, refetch } =
     useWalletTransactions({
       type,
+      q: debouncedSearch,
       page,
       limit: PAGE_SIZE,
     });
@@ -377,25 +457,41 @@ function TransactionsSection() {
           </p>
         </div>
 
-        <select
-          value={type}
-          onChange={(event) => {
-            setType(event.target.value);
-            setPage(1);
-          }}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 outline-none transition focus:border-emerald-400"
-        >
-          <option value="">All Types</option>
-          <option value="CREDIT">Credit</option>
-          <option value="DEBIT">Debit</option>
-          <option value="REFUND">Refund</option>
-          <option value="ADJUSTMENT">Adjustment</option>
-        </select>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+
+            <input
+              type="text"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search Ref ID / description / UTR"
+              aria-label="Search transactions"
+              className="w-60 rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs text-slate-700 outline-none transition focus:border-emerald-400"
+            />
+          </div>
+
+          <select
+            value={type}
+            onChange={(event) => {
+              setType(event.target.value);
+              setPage(1);
+            }}
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 outline-none transition focus:border-emerald-400"
+          >
+            <option value="">All Types</option>
+            <option value="CREDIT">Credit</option>
+            <option value="DEBIT">Debit</option>
+            <option value="REFUND">Refund</option>
+            <option value="ADJUSTMENT">Adjustment</option>
+          </select>
+        </div>
       </div>
 
       {isLoading ? (
         <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading transactions…
+          <Loader2 className="h-4 w-4 animate-spin" />
+          Loading transactions…
         </div>
       ) : isError ? (
         <div className="p-6 text-sm text-red-600">
@@ -410,7 +506,7 @@ function TransactionsSection() {
         </div>
       ) : items.length === 0 ? (
         <div className="p-10 text-center text-sm text-slate-500">
-          No wallet transactions yet.
+          No wallet transactions found.
         </div>
       ) : (
         <div className="overflow-x-auto">
@@ -427,6 +523,7 @@ function TransactionsSection() {
                 <th className="px-6 py-3 font-semibold">Description</th>
               </tr>
             </thead>
+
             <tbody className="divide-y divide-slate-100">
               {items.map((txn) => {
                 const isCredit =
@@ -438,6 +535,7 @@ function TransactionsSection() {
                     <td className="whitespace-nowrap px-6 py-3 text-slate-600">
                       {formatDateTime(txn.createdAt)}
                     </td>
+
                     <td className="px-6 py-3">
                       <span
                         className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
@@ -448,20 +546,23 @@ function TransactionsSection() {
                         {txn.transactionType}
                       </span>
                     </td>
+
                     <td className="px-6 py-3 text-slate-600">
                       {txn.transactionCategory || "—"}
                     </td>
+
                     <td
                       className={`px-6 py-3 text-right font-semibold ${
                         isCredit ? "text-emerald-600" : "text-red-600"
                       }`}
                     >
-                      {isCredit ? "+" : "-"}
-                      {formatCoins(txn.amountCoins)}
+                      {`${isCredit ? "+" : "-"} ${formatCoins(txn.amountCoins)} Coin(s)`}
                     </td>
+
                     <td className="px-6 py-3 text-right text-slate-700">
                       {formatCoins(txn.balanceAfter)}
                     </td>
+
                     <td className="px-6 py-3 text-slate-500">
                       {txn.description || txn.serviceName || "—"}
                     </td>

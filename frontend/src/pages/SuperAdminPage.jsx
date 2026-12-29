@@ -4,11 +4,13 @@ import SuperAdminUsersPage from './SuperAdminUsersPage'
 import SuperAdminPlansPage from './SuperAdminPlansPage'
 import AllOrganisationsPage from './SuperAdminAllOrganisationsPage'
 import SuperAdminWalletManagementPage from './SuperAdminWalletManagementPage'
+import SuperAdminWalletInvoicesPage from './SuperAdminWalletInvoicesPage'
 import {
     Users,
     CreditCard,
     Building2,
     Wallet,
+    FileText,
     Menu,
     X,
 } from 'lucide-react'
@@ -64,6 +66,11 @@ const SuperAdminPage = () => {
             label: 'Wallet Management',
             icon: Wallet,
             path: '/super-admin/wallet-management',
+        },
+        {
+            label: 'Wallet Invoices',
+            icon: FileText,
+            path: '/super-admin/wallet-invoices',
         },
     ]
 
@@ -340,6 +347,8 @@ const SuperAdminPage = () => {
                         <AllOrganisationsPage />
                     ) : location.pathname === '/super-admin/wallet-management' ? (
                         <SuperAdminWalletManagementPage />
+                    ) : location.pathname === '/super-admin/wallet-invoices' ? (
+                        <SuperAdminWalletInvoicesPage />
                     ) : (
                         <Navigate
                             to="/super-admin/users"
